@@ -35,6 +35,13 @@ var (
 	maxTimestampNanos     = totalNanos(timestampSecondsMax, maxNanos)
 	minTotalDurationNanos = totalNanos(durationSecondsMin, -maxNanos)
 	maxTotalDurationNanos = totalNanos(durationSecondsMax, maxNanos)
+
+	// The range of java.time.Instant and java.time.Duration, which bound
+	// timestamps and durations unpacked from google.protobuf.Any.
+	minInstantNanos      = totalNanos(-31557014167219200, 0)
+	maxInstantNanos      = totalNanos(31556889864403199, maxNanos)
+	minJavaDurationNanos = totalNanos(math.MinInt64, 0)
+	maxJavaDurationNanos = totalNanos(math.MaxInt64, maxNanos)
 )
 
 func totalNanos(seconds, nanos int64) string {
@@ -59,7 +66,7 @@ type TypeSystem struct {
 	celValueSort *smt.Sort
 	boolCons, intCons, uintCons, doubleCons, stringCons, bytesCons,
 	timestampCons, durationCons, errorCons, unknownCons, nullCons,
-	optionalCons, listCons, mapCons, messageCons *smt.Constructor
+	optionalCons, listCons, mapCons, messageCons, typeCons *smt.Constructor
 
 	unknownIDSort, optionalRefSort, listRefSort, mapRefSort, messageRefSort *smt.Sort
 
@@ -67,6 +74,23 @@ type TypeSystem struct {
 	mapValuesFunc, mapKeysFunc, mapPresenceFunc                         *smt.FuncDecl
 	msgValuesFunc, msgPresenceFunc, msgTypeNameFunc                     *smt.FuncDecl
 	hasTruncatedTypeConstraintFunc, truncateDoubleFunc, hasFractionFunc *smt.FuncDecl
+	nonStructTypeNameFunc, hasTruncatedFieldRuleFunc, narrowFloatFunc   *smt.FuncDecl
+
+	// Doubles whose float32 narrowing is still uninterpreted, with when they are active.
+	undefinedFloats guardedTerms
+	// Floats that received one point lemma before escalating to bit-blasting.
+	pointRefinedFloats map[*smt.Term]bool
+	// The names of the runtime types the environment declares.
+	typeNames   []string
+	typeNameSet map[string]bool
+	// Valid values preferKnownTypeNamesOver may still steer away from unknown
+	// type names, with when they are active.
+	unrestrictedTypeValues guardedTerms
+	// Valid values whose absent map slots are not yet canonical, with when they are active.
+	uncanonicalizedMapValues guardedTerms
+	needsCanonicalMapValues  bool
+	maxMapLiteralSize        int
+	hasValidStructTypeConstr bool
 
 	// Doubles whose truncation and fraction are still uninterpreted, in order of first use.
 	undefinedDoubles     []*smt.Term
@@ -81,8 +105,12 @@ type TypeSystem struct {
 }
 
 // NewTypeSystem declares the CEL value encoding in c.
-func NewTypeSystem(c *smt.Context, parameterizeUnknowns bool) *TypeSystem {
-	ts := &TypeSystem{c: c, parameterizeUnknowns: parameterizeUnknowns, undefinedDoublesSeen: map[*smt.Term]bool{}}
+func NewTypeSystem(c *smt.Context, parameterizeUnknowns bool, typeNames ...string) *TypeSystem {
+	ts := &TypeSystem{c: c, parameterizeUnknowns: parameterizeUnknowns, undefinedDoublesSeen: map[*smt.Term]bool{},
+		pointRefinedFloats: map[*smt.Term]bool{}, typeNames: typeNames, typeNameSet: map[string]bool{}}
+	for _, n := range typeNames {
+		ts.typeNameSet[n] = true
+	}
 	fp := c.FPSortDouble()
 	ts.unknownIDSort = c.MkUninterpretedSort("UnknownId")
 	ts.optionalRefSort = c.MkUninterpretedSort("OptionalRef")
@@ -99,6 +127,7 @@ func NewTypeSystem(c *smt.Context, parameterizeUnknowns bool) *TypeSystem {
 		field("Double", "isDouble", "getDouble", fp),
 		field("String", "isString", "getString", c.StringSort()),
 		field("Bytes", "isBytes", "getBytes", c.StringSort()),
+		field("CelType", "isType", "getType", c.StringSort()),
 		field("Timestamp", "isTimestamp", "getTimestamp", c.IntSort()),
 		field("Duration", "isDuration", "getDuration", c.IntSort()),
 		{Name: "CelError", TesterName: "isError"},
@@ -111,9 +140,10 @@ func NewTypeSystem(c *smt.Context, parameterizeUnknowns bool) *TypeSystem {
 	})
 	k := ts.celValueSort.Datatype.Constructors
 	ts.boolCons, ts.intCons, ts.uintCons, ts.doubleCons = k[0], k[1], k[2], k[3]
-	ts.stringCons, ts.bytesCons, ts.timestampCons, ts.durationCons = k[4], k[5], k[6], k[7]
-	ts.errorCons, ts.unknownCons, ts.optionalCons, ts.listCons = k[8], k[9], k[10], k[11]
-	ts.mapCons, ts.messageCons, ts.nullCons = k[12], k[13], k[14]
+	ts.stringCons, ts.bytesCons, ts.typeCons = k[4], k[5], k[6]
+	ts.timestampCons, ts.durationCons = k[7], k[8]
+	ts.errorCons, ts.unknownCons, ts.optionalCons, ts.listCons = k[9], k[10], k[11], k[12]
+	ts.mapCons, ts.messageCons, ts.nullCons = k[13], k[14], k[15]
 
 	cv := ts.celValueSort
 	s := func(sorts ...*smt.Sort) []*smt.Sort { return sorts }
@@ -126,9 +156,12 @@ func NewTypeSystem(c *smt.Context, parameterizeUnknowns bool) *TypeSystem {
 	ts.msgValuesFunc = c.MkFuncDecl("msg_values", s(ts.messageRefSort), c.ArraySort(c.StringSort(), cv))
 	ts.msgPresenceFunc = c.MkFuncDecl("msg_presence", s(ts.messageRefSort), c.ArraySort(c.StringSort(), c.BoolSort()))
 	ts.msgTypeNameFunc = c.MkFuncDecl("msg_type_name", s(ts.messageRefSort), c.StringSort())
+	ts.nonStructTypeNameFunc = c.MkFuncDecl("!non_struct_type_name", s(c.StringSort()), c.BoolSort())
 	ts.hasTruncatedTypeConstraintFunc = c.MkFuncDecl("!has_truncated_type_constraint", s(cv), c.BoolSort())
+	ts.hasTruncatedFieldRuleFunc = c.MkFuncDecl("!has_truncated_field_rule", s(cv), c.BoolSort())
 	ts.truncateDoubleFunc = c.MkFuncDecl("!truncate_double", s(fp), c.IntSort())
 	ts.hasFractionFunc = c.MkFuncDecl("!has_fraction", s(fp), c.BoolSort())
+	ts.narrowFloatFunc = c.MkFuncDecl("!narrow_float", s(fp), fp)
 	return ts
 }
 
@@ -543,21 +576,44 @@ func (ts *TypeSystem) CheckUintOverflow(r *smt.Term) *smt.Term {
 	return c.MkOr(c.MkGt(r, c.MkIntString(MaxUint64)), c.MkLt(r, c.MkInt(0)))
 }
 
-// isValidScalar holds for values CEL can produce for their kind.
-func (ts *TypeSystem) isValidScalar(v *smt.Term) *smt.Term {
+func (ts *TypeSystem) isValidTimestamp(v *smt.Term, boundTimes bool) *smt.Term {
 	c := ts.c
+	n := ts.GetTimestamp(v)
+	if boundTimes {
+		return c.MkNot(ts.CheckTimestampOverflow(n))
+	}
+	return c.MkAnd(c.MkGe(n, c.MkIntString(minInstantNanos)), c.MkLe(n, c.MkIntString(maxInstantNanos)))
+}
+
+func (ts *TypeSystem) isValidDuration(v *smt.Term, boundTimes bool) *smt.Term {
+	c := ts.c
+	n := ts.GetDuration(v)
+	if boundTimes {
+		return c.MkNot(ts.CheckDurationOverflow(n))
+	}
+	return c.MkAnd(c.MkGe(n, c.MkIntString(minJavaDurationNanos)), c.MkLe(n, c.MkIntString(maxJavaDurationNanos)))
+}
+
+// isValidScalar holds for values CEL can produce for their kind. Timestamps
+// and durations are bounded by CEL's range if boundTimes, else by Java's.
+func (ts *TypeSystem) isValidScalar(v *smt.Term, boundTimes bool, guard *smt.Term) *smt.Term {
+	c := ts.c
+	ts.unrestrictedTypeValues.merge(c, v, guard)
+	ts.registerMapValue(v, guard)
 	d := ts.GetDouble(v)
 	return MkAndFlattened(c,
 		c.MkImplies(ts.IsInt(v), c.MkNot(ts.CheckIntOverflow(ts.GetInt(v)))),
 		c.MkImplies(ts.IsUint(v), c.MkNot(ts.CheckUintOverflow(ts.GetUint(v)))),
 		c.MkImplies(c.MkAnd(ts.IsDouble(v), c.MkFPIsNaN(d)), c.MkEq(v, ts.WrapDouble(d))),
-		c.MkImplies(ts.IsTimestamp(v), c.MkNot(ts.CheckTimestampOverflow(ts.GetTimestamp(v)))),
-		c.MkImplies(ts.IsDuration(v), c.MkNot(ts.CheckDurationOverflow(ts.GetDuration(v)))))
+		c.MkImplies(ts.IsTimestamp(v), ts.isValidTimestamp(v, boundTimes)),
+		c.MkImplies(ts.IsDuration(v), ts.isValidDuration(v, boundTimes)))
 }
 
-// IsValidValue holds for CEL values: neither errors nor unknowns, and in range.
-func (ts *TypeSystem) IsValidValue(v *smt.Term) *smt.Term {
-	return ts.c.MkAnd(ts.c.MkNot(ts.IsErrorOrUnknown(v)), ts.isValidScalar(v))
+// IsValidValue holds for CEL values: neither errors nor unknowns, and in
+// range. A timestamp or duration unpacked from a google.protobuf.Any may lie
+// outside CEL's bounds.
+func (ts *TypeSystem) IsValidValue(v, guard *smt.Term) *smt.Term {
+	return ts.c.MkAnd(ts.c.MkNot(ts.IsErrorOrUnknown(v)), ts.isValidScalar(v, false, guard))
 }
 
 // EqualKey is a key a map lookup may find, and when.
@@ -736,7 +792,7 @@ func (ts *TypeSystem) defineDoublesContradictedBy(m smt.Model) ([]*smt.Term, err
 		kept = append(kept, d)
 	}
 	ts.undefinedDoubles = kept
-	return defs, nil
+	return ts.defineFloatsContradictedBy(m, defs)
 }
 
 // toFloat64 converts an evaluated floating point literal to a float64.

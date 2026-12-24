@@ -41,7 +41,7 @@ func golden(t *testing.T, policy bool) {
 	t.Cleanup(func() {
 		recorderHook = nil
 		name := "CelVerifierToolTest." + t.Name()[strings.Index(t.Name(), "/")+1:]
-		diff, found, err := goldentest.Compare(goldenDir, name, rec.String())
+		diff, found, _, err := goldentest.Compare(goldenDir, name, rec.String())
 		switch {
 		case err != nil:
 			t.Fatal(err)

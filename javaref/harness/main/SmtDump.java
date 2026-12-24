@@ -20,13 +20,24 @@ public final class SmtDump {
   private static final String DIR = System.getProperty("smtdump.dir");
   private static volatile String currentTest;
   private static int queryCounter;
+  // Debugging aid: logs every Z3 API call of the test named by z3log.test to z3log.file, to
+  // compare term creation order with the Go port's (Z3_LOG).
+  private static final String LOG_TEST = System.getProperty("z3log.test");
+  private static boolean logOpen;
 
   public static synchronized void startTest(String name) {
+    if (logOpen) {
+      com.microsoft.z3.Log.close();
+      logOpen = false;
+    }
     currentTest = name.replaceAll("[^A-Za-z0-9_.\\[\\]=,-]", "_");
     if (currentTest.length() > 200) {
       currentTest = currentTest.substring(0, 160) + "_" + Integer.toHexString(name.hashCode());
     }
     queryCounter = 0;
+    if (LOG_TEST != null && !LOG_TEST.isEmpty() && currentTest.equals(LOG_TEST)) {
+      logOpen = com.microsoft.z3.Log.open(System.getProperty("z3log.file"));
+    }
     if (DIR != null) {
       try {
         Files.deleteIfExists(path());

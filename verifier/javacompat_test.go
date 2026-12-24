@@ -4,6 +4,7 @@ import (
 	"compress/gzip"
 	"encoding/json"
 	"flag"
+	"fmt"
 	"io"
 	"os"
 	"path/filepath"
@@ -21,6 +22,7 @@ import (
 	"cel.dev/cel-go/ext"
 	"cel.dev/cel-go/parser"
 	proto3pb "cel.dev/expr/conformance/proto3"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/swist/cel-go-verifier/internal/smtdiff"
 	"github.com/swist/cel-go-verifier/smt"
@@ -75,7 +77,7 @@ func javaTestEnv(t testing.TB) *cel.Env {
 		envVal, err = cel.NewEnv(
 			cel.Container("cel.expr.conformance.proto3"),
 			cel.Types(&proto3pb.TestAllTypes{}, &proto3pb.TestAllTypes_NestedMessage{}),
-			ext.Bindings(), cel.OptionalTypes(), ext.TwoVarComprehensions(),
+			ext.Bindings(), cel.OptionalTypes(), ext.TwoVarComprehensions(), ext.Lists(),
 			cel.CrossTypeNumericComparisons(true),
 			cel.Macros(cel.StandardMacros...),
 			cel.Macros(firstElemMacro),
@@ -98,6 +100,9 @@ func javaTestEnv(t testing.TB) *cel.Env {
 			cel.Variable("unknown_var", cel.DynType),
 			cel.Variable("int_list", cel.ListType(cel.IntType)),
 			cel.Variable("int_list_2", cel.ListType(cel.IntType)),
+			cel.Variable("uint_list", cel.ListType(cel.UintType)),
+			cel.Variable("double_list", cel.ListType(cel.DoubleType)),
+			cel.Variable("int_int_map", cel.MapType(cel.IntType, cel.IntType)),
 			cel.Variable("nested_list", cel.ListType(cel.ListType(cel.IntType))),
 			cel.Variable("nested_list_2", cel.ListType(cel.ListType(cel.IntType))),
 			cel.Variable("dyn_list", cel.ListType(cel.DynType)),
@@ -106,13 +111,24 @@ func javaTestEnv(t testing.TB) *cel.Env {
 			cel.Variable("string_dyn_map", cel.MapType(cel.StringType, cel.DynType)),
 			cel.Variable("dyn_var", cel.DynType),
 			cel.Variable("dyn_var2", cel.DynType),
+			cel.Variable("type_var", cel.TypeType),
+			cel.Variable("type_list", cel.ListType(cel.TypeType)),
 			cel.Variable("opt_var", cel.OptionalType(cel.IntType)),
 			cel.Variable("opt_dyn_var", cel.OptionalType(cel.DynType)),
 			cel.Variable("nullable_int", types.NewNullableType(types.IntType)),
+			cel.Variable("nullable_int_list", cel.ListType(types.NewNullableType(types.IntType))),
+			cel.Variable("string_nullable_int_map", cel.MapType(cel.StringType, types.NewNullableType(types.IntType))),
+			cel.Variable("bool_list", cel.ListType(cel.BoolType)),
+			cel.Variable("bool_list_2", cel.ListType(cel.BoolType)),
 			cel.Variable("string_int_map", cel.MapType(cel.StringType, cel.IntType)),
+			cel.Variable("string_string_map", cel.MapType(cel.StringType, cel.StringType)),
 			cel.Variable("bytes_val", cel.BytesType),
 			cel.Variable("string_int_list_map", cel.MapType(cel.StringType, cel.ListType(cel.IntType))),
+			cel.Variable("struct_int_list", cel.ListType(cel.MapType(cel.StringType, cel.IntType))),
+			cel.Variable("string_struct_int_map", cel.MapType(cel.StringType, cel.MapType(cel.StringType, cel.IntType))),
 			cel.Variable("test_all_types", cel.ObjectType("cel.expr.conformance.proto3.TestAllTypes")),
+			cel.Variable("msg_list", cel.ListType(cel.ObjectType("cel.expr.conformance.proto3.TestAllTypes"))),
+			cel.Variable("string_msg_map", cel.MapType(cel.StringType, cel.ObjectType("cel.expr.conformance.proto3.TestAllTypes"))),
 			cel.Variable("json_val", cel.ObjectType("google.protobuf.Value")),
 			cel.Variable("json_list", cel.ObjectType("google.protobuf.ListValue")),
 			cel.Variable("json_struct", cel.ObjectType("google.protobuf.Struct")),
@@ -142,16 +158,28 @@ func (p testTypeProvider) StructTypeNames() []string {
 	return out
 }
 
-func (p testTypeProvider) FieldType(msg, field string) (verifier.FieldInfo, bool) {
+func (p testTypeProvider) proto() *verifier.ProtoTypeProvider {
 	return verifier.NewProtoTypeProvider(p.env.CELTypeProvider(),
-		proto3pb.File_cel_expr_conformance_proto3_test_all_types_proto).FieldType(msg, field)
+		proto3pb.File_cel_expr_conformance_proto3_test_all_types_proto)
+}
+
+func (p testTypeProvider) FieldType(msg, field string) (verifier.FieldInfo, bool) {
+	return p.proto().FieldType(msg, field)
+}
+
+func (p testTypeProvider) MessageDescriptor(name string) (protoreflect.MessageDescriptor, bool) {
+	return p.proto().MessageDescriptor(name)
 }
 
 func compile(t testing.TB, env *cel.Env, expr string) *cel.Ast {
 	t.Helper()
 	a, iss := env.Compile(expr)
 	if iss.Err() != nil {
-		t.Fatalf("compile %q: %v", expr, iss.Err())
+		if msg := fmt.Sprintf("compile %q: %v", expr, iss.Err()); diverges(t, msg) {
+			t.SkipNow()
+		} else {
+			t.Fatal(msg)
+		}
 	}
 	return a
 }
@@ -165,15 +193,59 @@ type goldenRun struct {
 
 func newGoldenRun(t *testing.T, name string) *goldenRun {
 	requireZ3(t)
+	noteRan(t)
 	return &goldenRun{t: t, rec: &smtdiff.Recorder{}, name: name}
+}
+
+// uncheckedTests are the cel-java tests that use a verifier that doesn't
+// check witnesses with the runtime (UNCHECKED_VERIFIER).
+var uncheckedTests = map[string]bool{
+	"isAlwaysTrue_blockIndexLiteralPastUnrollLimit_verified":                           true,
+	"isAlwaysTrue_boolFunction_verified":                                               true,
+	"isAlwaysTrue_customComprehensionWithLoopCondition_inconclusive":                   true,
+	"isAlwaysTrue_customStructOptionalFieldUnset_readsAsOptionalNone":                  true,
+	"isAlwaysTrue_distinctFunctionSymbols_inconclusive":                                true,
+	"isAlwaysTrue_dynMapEqualToLiteral_canonicalizesAbsentKeys":                        true,
+	"isAlwaysTrue_dynamicFunctionShortCircuited_violated":                              true,
+	"isAlwaysTrue_dynamicFunction_inconclusive":                                        true,
+	"isAlwaysTrue_inconclusive":                                                        true,
+	"isAlwaysTrue_inconclusive_containsPotentialCounterexample":                        true,
+	"isAlwaysTrue_linkageDependentContainerEntry_returnsInconclusive":                  true,
+	"isAlwaysTrue_nullInProtobufContainer_returnsVerified":                             true,
+	"isAlwaysTrue_nullableIntListRepeatedWrapper_verified":                             true,
+	"isAlwaysTrue_strictCustomFunction_errorPropagates":                                true,
+	"isAlwaysTrue_symbolicRepeatedFloat_returnsExactViolated":                          true,
+	"isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive":                true,
+	"isAlwaysTrue_zeroArityFunctionAndSameNamedVariable_inconclusive":                  true,
+	"isSatisfiable_anyLiteralUnpackedMessageSelfInequality_returnsInconclusive":        true,
+	"isSatisfiable_approximateIterRangeInMap_inconclusive":                             true,
+	"isSatisfiable_approximate_listsApproximationSources":                              true,
+	"isSatisfiable_approximate_returnsPotentialSatisfyingInput":                        true,
+	"isSatisfiable_customOperatorOverload_inconclusive":                                true,
+	"isSatisfiable_exactFieldPastUnrollLimit_returnsViolated":                          true,
+	"isSatisfiable_inconclusive":                                                       true,
+	"isSatisfiable_mapWithUnusedApproximateIteration_verified":                         true,
+	"isSatisfiable_typeVariable_mayHoldAnyType":                                        true,
+	"isSatisfiable_uninterpretedFunctions_listsApproximationSources":                   true,
+	"isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed":               true,
+	"isSatisfiable_unverifiedTailPastUnrollLimit_returnsInconclusive":                  true,
+	"verifyEquivalence_dynComprehensionRange_listedAsApproximationSource":              true,
+	"verifyEquivalence_freeVariableIndicesDeduplicated":                                true,
+	"verifyEquivalence_identicalFunctionCalls_equivalent":                              true,
+	"verifyEquivalence_inconclusive":                                                   true,
+	"verifyEquivalence_nullInProtobufContainer_notEquivalentToError":                   true,
+	"verifyEquivalence_unverifiedLiteral_symmetricWithExactExpression_returnsVerified": true,
+	"verifyEquivalence_unverifiedProtobufContainerValueRead_returnsInconclusive":       true,
 }
 
 func (g *goldenRun) verifier(opts ...verifier.Option) *verifier.Verifier {
 	env := javaTestEnv(g.t)
+	method, _, _ := strings.Cut(strings.TrimPrefix(g.name, z3), "[")
 	opts = append([]verifier.Option{
 		verifier.Types(testTypeProvider{env, "types:CelVerifierZ3ImplTest.CEL"}),
 		verifier.Recorder(g.rec.Factory()),
 		verifier.Backend(testBackend()),
+		verifier.EnableCEGAR(!uncheckedTests[method]),
 	}, opts...)
 	v, err := verifier.New(env, opts...)
 	if err != nil {
@@ -189,6 +261,9 @@ var knownDivergences = map[string]string{
 	z3 + "isAlwaysTrue_success[TYPE_AXIOM_OPTIONAL]":                                                         "cel-go's checker types the optional_type identifier as type(optional_type(dyn)), cel-java as type(optional_type(int))",
 	z3 + "isAlwaysTrue_violation_returnsFalse[UNINTERPRETED_CONVERSION_CAN_ERROR_INT]":                       "cel-go's stdlib has int(duration), which cel-java's lacks",
 	z3 + "isSatisfiable_approximate_listsApproximationSources[APPROXIMATE_FUNCTION_OF_APPROXIMATE_ARGUMENT]": "cel-go's stdlib has int(duration), which cel-java's lacks",
+	z3 + "isSatisfiable_failure[INT_CONVERSION_REJECTS_DYN_LIST]":                                            "cel-go's stdlib has int(duration), which cel-java's lacks",
+	z3 + "isSatisfiable_failure[ANY_TIMESTAMP_OUT_OF_INSTANT_RANGE]":                                         "cel-go's stdlib has int(duration), which cel-java's lacks",
+	z3 + "isSatisfiable_failure[TYPE_EQUALS_STRUCT]":                                                         "cel-go's checker types google.protobuf.Struct as type(map(string, dyn))",
 }
 
 // procDivergences differ only with the z3 process backend: Z3's simplifier
@@ -201,7 +276,7 @@ var procDivergences = map[string]string{
 
 var goldenStats struct {
 	sync.Mutex
-	matched, mismatched, missing int
+	matched, mismatched, modelDependent, missing int
 }
 
 func (g *goldenRun) check() {
@@ -238,6 +313,16 @@ func (g *goldenRun) check() {
 		t.Fatalf("parsing transcript: %v", err)
 	}
 	if d := c.Diff(wq, gq); d != "" {
+		if c.ModelDependent(wq, gq) {
+			// Everything up to Z3's first model matched; what follows
+			// depends on which model Z3 picked. The test's own
+			// assertions still check the verdict.
+			goldenStats.Lock()
+			goldenStats.modelDependent++
+			goldenStats.Unlock()
+			t.Logf("transcript diverges from cel-java after a model: %s", d)
+			return
+		}
 		if *dumpDir != "" {
 			if w, gt, ok := c.FirstDiff(wq, gq); ok {
 				_ = os.WriteFile(filepath.Join(*dumpDir, g.name+".want.txt"), []byte(c.RenderPretty(w)), 0o644)
@@ -270,8 +355,12 @@ func (g *goldenRun) check() {
 func TestMain(m *testing.M) {
 	flag.Parse()
 	code := m.Run()
-	if goldenStats.matched+goldenStats.mismatched+goldenStats.missing > 0 {
-		println("golden transcripts: matched", goldenStats.matched, "mismatched", goldenStats.mismatched, "missing", goldenStats.missing)
+	if code == 0 {
+		code = reportStaleDivergences()
+	}
+	if goldenStats.matched+goldenStats.mismatched+goldenStats.modelDependent+goldenStats.missing > 0 {
+		println("golden transcripts: matched", goldenStats.matched, "model-dependent", goldenStats.modelDependent,
+			"mismatched", goldenStats.mismatched, "missing", goldenStats.missing)
 	}
 	os.Exit(code)
 }
@@ -333,7 +422,9 @@ func strs(c map[string]any, k string) []string {
 func expectStatus(t *testing.T, r verifier.Result, want verifier.Status) {
 	t.Helper()
 	if r.Status != want {
-		t.Errorf("status = %v, want %v; message: %s", r.Status, want, r.Message())
+		if msg := fmt.Sprintf("status = %v, want %v; message: %s", r.Status, want, r.Message()); !diverges(t, msg) {
+			t.Error(msg)
+		}
 	}
 }
 
@@ -341,7 +432,9 @@ func expectFragments(t *testing.T, r verifier.Result, fragments []string) {
 	t.Helper()
 	for _, f := range fragments {
 		if !javaContainsMatch(f, r.Message()) {
-			t.Errorf("message %q doesn't match %q", r.Message(), f)
+			if msg := fmt.Sprintf("message %q doesn't match %q", r.Message(), f); !diverges(t, msg) {
+				t.Error(msg)
+			}
 		}
 	}
 }

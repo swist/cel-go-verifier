@@ -21,10 +21,12 @@ type operatorTranslator struct {
 	tcg      *typeConstraintGenerator
 	registry *functionRegistry
 	limit    int
+	equality *celEquality
 }
 
 func newOperatorTranslator(x *translationContext, r *functionRegistry) *operatorTranslator {
-	return &operatorTranslator{x: x, c: x.c, ts: x.ts, tcg: x.tcg, registry: r, limit: x.unrollLimit}
+	return &operatorTranslator{x: x, c: x.c, ts: x.ts, tcg: x.tcg, registry: r, limit: x.unrollLimit,
+		equality: newCelEquality(x)}
 }
 
 var knownOperators = map[string]bool{
@@ -38,9 +40,25 @@ var knownOperators = map[string]bool{
 	operators.ExistsOne: true, "existsOne": true, operators.Map: true, operators.Filter: true,
 }
 
+func overloadIDs(a *ast.AST, e ast.Expr) []string {
+	if r, ok := a.ReferenceMap()[e.ID()]; ok && r != nil {
+		return r.OverloadIDs
+	}
+	return nil
+}
+
+func isOnlyOverload(ids []string, id string) bool { return len(ids) == 1 && ids[0] == id }
+
 // translateFunctionCall translates an operator or axiomatized call; ok is false for uninterpreted calls.
 func (o *operatorTranslator) translateFunctionCall(fn string, args []tv, e ast.Expr, a *ast.AST) (tv, bool) {
 	c, ts := o.c, o.ts
+	ids := overloadIDs(a, e)
+	if isOnlyOverload(ids, "optional_or_optional") {
+		return o.translateOptionalOr(fn, args, a, false), true
+	}
+	if isOnlyOverload(ids, "optional_orValue_value") {
+		return o.translateOptionalOr(fn, args, a, true), true
+	}
 	isOp := knownOperators[fn]
 	z3Args := make([]*smt.Term, len(args))
 	argApprox := make([]*smt.Term, len(args))
@@ -59,6 +77,9 @@ func (o *operatorTranslator) translateFunctionCall(fn string, args []tv, e ast.E
 	if !ok {
 		return chain, isOp
 	}
+	// A candidate overload without an axiom (e.g. a custom overload of a
+	// standard operator) is treated as an uninterpreted call, rather than
+	// falling through to the type-mismatch error.
 	if ref != nil {
 		for _, id := range ref.OverloadIDs {
 			if _, ok := o.registry.translators[id]; !ok {
@@ -66,12 +87,22 @@ func (o *operatorTranslator) translateFunctionCall(fn string, args []tv, e ast.E
 			}
 		}
 	}
+	// A list literal always has runtime kind list even if an element is unverified.
+	hasUnverifiedKind := false
+	for _, arg := range args {
+		if !arg.mayHaveUnverifiedEntry(c).IsFalse() && !arg.isLiteral(ast.ListKind) {
+			hasUnverifiedKind = true
+		}
+	}
 	matched := false
 	cur := chain.z3
 	curApprox := chain.approx
+	// Errors are replaced by the next matching overload, so the ITE chain is
+	// built from the last overload.
 	for i := len(decl.Overloads) - 1; i >= 0; i-- {
 		ov := decl.Overloads[i]
-		if ref != nil && len(ref.OverloadIDs) > 0 && !contains(ref.OverloadIDs, ov.ID) {
+		// Skips the ITE soup where the exact signature is known.
+		if !hasUnverifiedKind && ref != nil && len(ref.OverloadIDs) > 0 && !contains(ref.OverloadIDs, ov.ID) {
 			continue
 		}
 		if len(ov.Params) != len(args) {
@@ -91,21 +122,39 @@ func (o *operatorTranslator) translateFunctionCall(fn string, args []tv, e ast.E
 			guards[i] = o.mkTypeGuard(z, ov.Params[i])
 		}
 		guard := MkAndFlattened(c, guards...)
+		if guard.IsTrue() && len(z3Args) == 1 && z3Args[0] == res.Value {
+			return tv{z3: res.Value, approx: res.Approx, unverified: args[0].unverified}, true
+		}
 		cur = c.MkITE(guard, res.Value, cur)
 		curApprox = c.MkITE(guard, o.attributeApproximation(fn, res.Approx, argApprox), curApprox)
 	}
 	if !matched {
 		return chain, isOp
 	}
-	switch fn {
-	case operators.In:
-		curApprox = MkOrFlattened(c, curApprox, o.constrainInWitnessTypes(args[0], args[1], a))
-	case operators.OptSelect:
-		operand := z3Args[0]
-		target := c.MkITE(ts.IsOptional(operand), ts.GetOptionalValue(ts.GetOptionalRef(operand)), operand)
-		curApprox = MkOrFlattened(c, curApprox, o.x.isTruncatedMap(target))
+	if fn == operators.In {
+		lhs, list := args[0], args[1]
+		curApprox = MkOrFlattened(c, curApprox, o.constrainInWitnessTypes(lhs, list, a))
+		isList := ts.IsList(list.z3)
+		if isExactEquality(types.NewListType(o.x.guaranteedTypeOf(lhs, a)), o.x.guaranteedTypeOf(list, a)) {
+			// IN_LIST matched by terms, but a miss may be past the unroll limit,
+			// where elements aren't constrained to the element type.
+			length := c.MkLength(ts.GetSeq(ts.GetListRef(list.z3)))
+			curApprox = MkOrFlattened(c, curApprox, o.x.recordUnrollLimitApproximation(MkAndFlattened(c,
+				isList, c.MkGt(length, c.MkInt(int64(o.limit))), c.MkNot(ts.isTrue(cur)))))
+		} else if list.staticType(a).Kind() != types.MapKind {
+			// Performance only: maps never take the list overload.
+			var taints []*smt.Term
+			found := o.equality.listMembership(lhs, list, a, &taints)
+			cur = c.MkITE(isList, ts.WrapBool(found), cur)
+			curApprox = MkOrFlattened(c, curApprox, c.MkAnd(isList, MkOrFlattened(c, taints...)))
+		}
 	}
-	return tv{ts.propagateErrorAndUnknown(fn, cur, z3Args, z3Args), nil, curApprox}, true
+	unverified := make([]*smt.Term, len(args))
+	for i, arg := range args {
+		unverified[i] = arg.mayHaveUnverifiedEntry(c)
+	}
+	return tv{z3: ts.propagateErrorAndUnknown(fn, cur, z3Args, z3Args), approx: curApprox,
+		unverified: MkOrFlattened(c, unverified...)}, true
 }
 
 func contains(xs []string, s string) bool {
@@ -120,6 +169,7 @@ func contains(xs []string, s string) bool {
 // attributeApproximation records the part of an overload's approximation it adds itself.
 func (o *operatorTranslator) attributeApproximation(fn string, approx *smt.Term, argApprox []*smt.Term) *smt.Term {
 	c := o.c
+	// A literal true can't be substituted without also replacing the overload's own.
 	var substitutable []*smt.Term
 	for _, a := range argApprox {
 		if !a.IsTrue() {
@@ -131,30 +181,15 @@ func (o *operatorTranslator) attributeApproximation(fn string, approx *smt.Term,
 	return MkOrFlattened(c, own, inherited)
 }
 
-// constrainInWitnessTypes constrains the values `in` may find in rhs to its
-// guaranteed element type, and returns where the result stays approximate.
+// constrainInWitnessTypes constrains keys the `in` axiom may find in a
+// declared map to its key type, and returns where the result stays approximate.
 func (o *operatorTranslator) constrainInWitnessTypes(lhsTV, rhsTV tv, a *ast.AST) *smt.Term {
 	c, ts := o.c, o.ts
 	lhs, rhs := lhsTV.z3, rhsTV.z3
-	rhsType := o.guaranteedType(rhsTV)
-	switch rhsType.Kind() {
-	case types.ListKind:
-		intVal := c.MkITE(ts.IsInt(lhs), ts.GetInt(lhs), ts.GetUint(lhs))
-		candidates := []*smt.Term{
-			lhs, ts.WrapInt(intVal), ts.WrapUint(intVal),
-			ts.MkDouble(0.0), ts.MkDouble(math.Copysign(0, -1)), ts.MkInt(0), ts.MkUint64(0),
-		}
-		elemType := listElemType(rhsType)
-		seq := ts.GetSeq(ts.GetListRef(rhs))
-		for _, cand := range candidates {
-			contains := c.MkContains(seq, c.MkUnit(cand))
-			o.x.addConstraint(c.MkImplies(c.MkAnd(ts.IsList(rhs), contains), o.tcg.forType(cand, elemType)))
-		}
-		if isConcrete(elemType) {
-			return o.mayObserveTruncatedTypeConstraint(a, lhsTV)
-		}
-		return o.mayObserveTruncatedTypeConstraint(a, lhsTV, rhsTV)
-	case types.MapKind:
+	rhsType := o.x.guaranteedTypeOf(rhsTV, a)
+	if rhsType.Kind() == types.MapKind {
+		// IN_MAP probes lhs and its numeric counterparts, which type constraints
+		// unrolled up to the limit don't cover.
 		presence := ts.GetMapPresence(ts.GetMapRef(rhs))
 		for _, k := range ts.equalKeys(lhs) {
 			o.x.addConstraint(c.MkImplies(
@@ -163,7 +198,32 @@ func (o *operatorTranslator) constrainInWitnessTypes(lhsTV, rhsTV tv, a *ast.AST
 		}
 		return o.x.isTruncatedMap(rhs)
 	}
-	return MkOrFlattened(c, o.x.isTruncatedMap(rhs), o.mayObserveTruncatedTypeConstraint(a, lhsTV, rhsTV))
+	// On lists, IN_LIST is exact (lhs has the element type, which compares by
+	// terms), or else listMembership compares by CEL equality.
+	return c.MkAnd(ts.IsMap(rhs), MkOrFlattened(c,
+		o.x.isTruncatedMap(rhs), o.equality.mayObserveTruncatedTypeConstraint(a, lhsTV, rhsTV)))
+}
+
+// translateOptionalOr translates receiver.or(alternative), or orValue if
+// unwrap, which only evaluates the alternative if the receiver is empty.
+func (o *operatorTranslator) translateOptionalOr(fn string, args []tv, a *ast.AST, unwrap bool) tv {
+	c, ts := o.c, o.ts
+	receiver, alternative := args[0], args[1]
+	ref := ts.GetOptionalRef(receiver.z3)
+	hasValue := propagateStrict(ts, fn,
+		ts.WithRuntimeError(ts.WrapBool(ts.OptHasValue(ref)), c.MkNot(ts.IsOptional(receiver.z3))),
+		nil, c.MkFalse(), []tv{receiver})
+	present := receiver
+	if unwrap {
+		present = receiver.withZ3Expr(ts.GetOptionalValue(ref), nil)
+	}
+	alt := alternative.z3
+	absent := alternative
+	if !unwrap {
+		// isUnknown is untested: a model can't be forced to make an unknown input unknown.
+		absent = alternative.withZ3Expr(c.MkITE(c.MkOr(ts.IsOptional(alt), ts.IsUnknown(alt)), alt, ts.MkError()), nil)
+	}
+	return o.translateConditional([]tv{hasValue, present, absent}, a)
 }
 
 func (o *operatorTranslator) mkTypeGuard(arg *smt.Term, t *types.Type) *smt.Term {
@@ -195,6 +255,8 @@ func (o *operatorTranslator) mkTypeGuard(arg *smt.Term, t *types.Type) *smt.Term
 		return ts.IsStruct(arg)
 	case types.NullTypeKind:
 		return ts.IsNull(arg)
+	case types.TypeKind:
+		return ts.IsType(arg)
 	case types.OpaqueKind:
 		if t.TypeName() == optionalTypeName {
 			return ts.IsOptional(arg)
@@ -232,21 +294,15 @@ func (o *operatorTranslator) translateOperatorCall(op string, args []tv, a *ast.
 		return o.translateLogicalAndOr(args, false)
 	case operators.LogicalNot:
 		return o.translateLogicalNot(args, a)
-	case operators.Negate:
-		return o.translateNegate(args[0], a)
-	case operators.Equals:
-		return o.translateEquality(args[0], args[1], a, true)
-	case operators.NotEquals:
-		return o.translateEquality(args[0], args[1], a, false)
-	case operators.Less, operators.Greater, operators.LessEquals, operators.GreaterEquals,
+	case operators.Equals, operators.NotEquals:
+		return o.equality.translate(args[0], args[1], a, op == operators.Equals, false)
+	case operators.Negate, operators.Less, operators.Greater, operators.LessEquals, operators.GreaterEquals,
 		operators.Add, operators.Subtract, operators.Multiply, operators.Divide, operators.Modulo,
 		operators.In:
 		// A type mismatch in an operator the axioms don't handle.
 		return propagateStrictOp(ts, op, ts.MkError(), args...)
-	case operators.Index:
-		return o.translateIndex(args, a, false)
-	case operators.OptIndex:
-		return o.translateIndex(args, a, true)
+	case operators.Index, operators.OptIndex:
+		return o.translateIndex(args, a, op)
 	case operators.Conditional:
 		return o.translateConditional(args, a)
 	case operators.NotStrictlyFalse, operators.OldNotStrictlyFalse:
@@ -279,6 +335,7 @@ func (o *operatorTranslator) binaryLogical(a, b tv, isAnd bool) tv {
 	}
 	aUnk, bUnk := ts.IsUnknown(a.z3), ts.IsUnknown(b.z3)
 	hasUnknown := c.MkOr(aUnk, bUnk)
+	// Non-boolean operands are no-overload errors.
 	hasError := c.MkOr(c.MkNot(c.MkOr(aIsBool, ts.IsUnknown(a.z3))), c.MkNot(c.MkOr(bIsBool, ts.IsUnknown(b.z3))))
 	hasSafeMatch := c.MkOr(c.MkAnd(aMatch, c.MkNot(a.approx)), c.MkAnd(bMatch, c.MkNot(b.approx)))
 	opName := operators.LogicalOr
@@ -296,100 +353,138 @@ func (o *operatorTranslator) binaryLogical(a, b tv, isAnd bool) tv {
 		Case(hasUnknown, unknownResult).
 		Case(hasError, ts.MkError()).
 		Build(ts.MkBool(isAnd))
+	// An exact short-circuiting operand alone decides the result. Otherwise, an
+	// approximate operand may really be the absorbing value.
 	taint := MkAndFlattened(c, MkNotFlattened(c, hasSafeMatch), MkOrFlattened(c, a.approx, b.approx))
-	return tv{res, nil, taint}
+	return tv{z3: res, approx: taint}
 }
 
 func (o *operatorTranslator) translateLogicalNot(args []tv, a *ast.AST) tv {
 	c, ts := o.c, o.ts
 	arg := args[0]
-	t := exprType(a, arg.expr)
 	base := ts.WrapBool(c.MkNot(ts.UnwrapBool(arg.z3)))
-	if !isExactly(t, types.BoolType) {
+	if !isExactly(arg.staticType(a), types.BoolType) {
 		base = ts.WithRuntimeError(base, c.MkNot(ts.IsBool(arg.z3)))
 	}
 	return propagateStrictOp(ts, operators.LogicalNot, base, args...)
 }
 
-func (o *operatorTranslator) translateNegate(arg tv, a *ast.AST) tv {
+// indexAccess is a list element or map value, read without regard to optionals.
+type indexAccess struct{ valid, found, value *smt.Term }
+
+func (o *operatorTranslator) listAccess(lhs, rhs *smt.Term) indexAccess {
 	c, ts := o.c, o.ts
-	t := exprType(a, arg.expr)
-	z := arg.z3
-	var res *smt.Term
-	switch {
-	case isExactly(t, types.IntType):
-		neg := c.MkUnaryMinus(ts.GetInt(z))
-		res = ts.WithRuntimeError(ts.WrapInt(neg), ts.CheckIntOverflow(neg))
-	case isExactly(t, types.DoubleType):
-		res = ts.WrapDouble(c.MkFPNeg(ts.GetDouble(z)))
-	default:
-		neg := c.MkUnaryMinus(ts.GetInt(z))
-		intRes := ts.WithRuntimeError(ts.WrapInt(neg), ts.CheckIntOverflow(neg))
-		dblRes := ts.WrapDouble(c.MkFPNeg(ts.GetDouble(z)))
-		res = NewSwitch(c).Case(ts.IsInt(z), intRes).Case(ts.IsDouble(z), dblRes).Build(ts.MkError())
+	seq := ts.GetSeq(ts.GetListRef(lhs))
+	idx := ts.GetInt(rhs)
+	return indexAccess{
+		c.MkAnd(ts.IsList(lhs), ts.IsInt(rhs)),
+		c.MkAnd(c.MkGe(idx, c.MkInt(0)), c.MkLt(idx, c.MkLength(seq))),
+		c.MkNth(seq, idx),
 	}
-	return propagateStrictOp(ts, operators.Negate, res, arg)
 }
 
-func (o *operatorTranslator) isNumeric(v *smt.Term) *smt.Term {
-	return o.c.MkOr(o.ts.IsInt(v), o.ts.IsUint(v), o.ts.IsDouble(v))
+func (o *operatorTranslator) mapAccess(lhs, rhs *smt.Term) indexAccess {
+	ts := o.ts
+	eks := ts.equalKeys(rhs)
+	return indexAccess{ts.IsMap(lhs), ts.hasEqualKey(lhs, eks), ts.valueAtEqualKey(lhs, eks)}
 }
 
-type intRange struct{ min, max string }
-
-func (o *operatorTranslator) numericEqualityWithConstant(sym *smt.Term, lit tv, symType *types.Type) *smt.Term {
-	c, ts := o.c, o.ts
-	var ir, ur *intRange
-	var dv float64
-	switch v := lit.constant().Value().(type) {
-	case int64:
-		s := strconv.FormatInt(v, 10)
-		ir = &intRange{s, s}
-		if v >= 0 {
-			ur = &intRange{s, s}
-		}
-		dv = float64(v)
-	case uint64:
-		if int64(v) >= 0 {
-			s := strconv.FormatInt(int64(v), 10)
-			ir = &intRange{s, s}
-		}
-		s := strconv.FormatUint(v, 10)
-		ur = &intRange{s, s}
-		dv = float64(v)
-	case float64:
-		dv = v
-		ir = matchingIntRange(v)
-		ur = matchingUintRange(v)
-	default:
-		panic(fmt.Sprintf("verifier: unexpected numeric constant %v", v))
-	}
-	if isStaticallyKnown(symType) {
-		switch symType.Kind() {
-		case types.IntKind:
-			return o.rangeExpr(ir, ts.GetInt(sym))
-		case types.UintKind:
-			return o.rangeExpr(ur, ts.GetUint(sym))
-		case types.DoubleKind:
-			return c.MkFPEq(ts.GetDouble(sym), ts.MkFpDouble(dv))
-		}
-	}
-	intEq := o.rangeExpr(ir, ts.GetInt(sym))
-	uintEq := o.rangeExpr(ur, ts.GetUint(sym))
-	dblEq := c.MkFPEq(ts.GetDouble(sym), ts.MkFpDouble(dv))
-	return NewSwitch(c).
-		Case(ts.IsInt(sym), intEq).
-		Case(ts.IsUint(sym), uintEq).
-		Case(ts.IsDouble(sym), dblEq).
-		Build(c.MkFalse())
-}
-
-func (o *operatorTranslator) rangeExpr(r *intRange, v *smt.Term) *smt.Term {
+// indexAccess looks up rhs in the list or map lhs of type containerType,
+// skipping element type constraints when lhsUnverified holds.
+func (o *operatorTranslator) indexAccess(lhs, lhsUnverified, rhs *smt.Term, containerType *types.Type) indexAccess {
 	c := o.c
-	if r == nil {
-		return c.MkFalse()
+	l, m := o.listAccess(lhs, rhs), o.mapAccess(lhs, rhs)
+	acc := indexAccess{c.MkOr(l.valid, m.valid), c.MkITE(l.valid, l.found, m.found), c.MkITE(l.valid, l.value, m.value)}
+	isRead := c.MkAnd(acc.valid, acc.found)
+	o.x.constrainValidValue(isRead, acc.value)
+	var elemType *types.Type
+	switch containerType.Kind() {
+	case types.MapKind:
+		elemType = mapValueType(containerType)
+	case types.ListKind:
+		elemType = listElemType(containerType)
 	}
-	return c.MkAnd(c.MkGe(v, c.MkIntString(r.min)), c.MkLe(v, c.MkIntString(r.max)))
+	if elemType != nil {
+		o.x.addConstraint(c.MkImplies(MkAndFlattened(c, isRead, MkNotFlattened(c, lhsUnverified)),
+			o.tcg.forType(acc.value, elemType)))
+	}
+	return acc
+}
+
+// translateIndex translates lhs[rhs] or lhs[?rhs], per op. An optional lhs is
+// indexed optionally (e.g. optional.of([])[0] is optional.none()).
+func (o *operatorTranslator) translateIndex(args []tv, a *ast.AST, op string) tv {
+	c, ts := o.c, o.ts
+	lhs, rhs := args[0], args[1]
+	lhsType := types.DynType
+	if lhs.expr != nil {
+		lhsType = exprType(a, lhs.expr)
+	}
+	containerType := lhsType
+	if isOptionalType(lhsType) {
+		containerType = lhsType.Parameters()[0]
+	}
+	lz, rz := lhs.z3, rhs.z3
+	isOptLhs := ts.IsOptional(lz)
+	ref := ts.GetOptionalRef(lz)
+	lhsHasValue := ts.OptHasValue(ref)
+	lz = c.MkITE(isOptLhs, ts.GetOptionalValue(ref), lz)
+	// An empty optional's value can't be read, so constraining it is harmless.
+	acc := o.indexAccess(lz, lhs.mayHaveUnverifiedEntry(c), rz, containerType)
+	element := c.MkITE(c.MkAnd(acc.valid, acc.found), acc.value, ts.MkError())
+	optElement := c.MkITE(acc.valid,
+		c.MkITE(acc.found, o.x.mkOptionalOf(acc.value), ts.MkOptionalNone()), ts.MkError())
+	nonOpt := element
+	if op == operators.OptIndex {
+		nonOpt = optElement
+	}
+	actual := c.MkITE(isOptLhs, c.MkITE(lhsHasValue, optElement, ts.MkOptionalNone()), nonOpt)
+	listTrunc := o.x.recordUnrollLimitApproximation(c.MkAnd(
+		ts.IsList(lz),
+		ts.IsInt(rz),
+		c.MkGe(ts.GetInt(rz), c.MkInt(int64(o.limit))),
+		c.MkLt(ts.GetInt(rz), c.MkLength(ts.GetSeq(ts.GetListRef(lz))))))
+	mapTrunc := o.x.isTruncatedMap(lz)
+	return propagateStrictOp(ts, op, actual, args...).
+		withApproximation(c, MkOrFlattened(c, listTrunc, mapTrunc))
+}
+
+func (o *operatorTranslator) translateConditional(args []tv, a *ast.AST) tv {
+	c, ts := o.c, o.ts
+	cond, t, f := args[0], args[1], args[2]
+	condTrue := c.MkAnd(ts.IsBool(cond.z3), ts.UnwrapBool(cond.z3))
+	hasError := ts.IsError(cond.z3)
+	hasUnknown := ts.IsUnknown(cond.z3)
+	if !isExactly(cond.staticType(a), types.BoolType) {
+		hasError = c.MkOr(hasError, c.MkNot(ts.IsBool(cond.z3)))
+	}
+	unknownResult := cond.z3
+	if ts.isParameterizingUnknowns() {
+		unknownResult = ts.mkParameterizedUnknown(operators.Conditional, []*smt.Term{cond.z3, t.z3, f.z3})
+	}
+	res := NewSwitch(c).
+		Case(hasUnknown, unknownResult).
+		Case(hasError, ts.MkError()).
+		Case(condTrue, t.z3).
+		Build(f.z3)
+	safeError := c.MkAnd(hasError, c.MkNot(cond.approx))
+	safeUnknown := c.MkAnd(hasUnknown, c.MkNot(cond.approx))
+	taint := NewSwitch(c).
+		Case(hasUnknown, c.MkNot(safeUnknown)).
+		Case(hasError, c.MkNot(safeError)).
+		Case(condTrue, c.MkOr(cond.approx, t.approx)).
+		Build(c.MkOr(cond.approx, f.approx))
+	unverified := NewSwitch(c).
+		Case(condTrue, t.mayHaveUnverifiedEntry(c)).
+		Build(f.mayHaveUnverifiedEntry(c))
+	return tv{z3: res, approx: taint, unverified: unverified}
+}
+
+func (o *operatorTranslator) translateNotStrictlyFalse(args []tv) tv {
+	c, ts := o.c, o.ts
+	arg := args[0]
+	isFalse := c.MkAnd(ts.IsBool(arg.z3), c.MkNot(ts.UnwrapBool(arg.z3)))
+	return tv{z3: ts.WrapBool(c.MkNot(isFalse)), approx: arg.approx}
 }
 
 func isMathematicalInteger(v float64) bool {
@@ -446,402 +541,4 @@ func matchingUintRange(v float64) *intRange {
 	return &intRange{strconv.FormatUint(lo, 10), strconv.FormatUint(hi, 10)}
 }
 
-func (o *operatorTranslator) numericEquality(a0, a1 tv, a *ast.AST) *smt.Term {
-	if a0.isNumericConstant() {
-		return o.numericEqualityWithConstant(a1.z3, a0, exprType(a, a1.expr))
-	}
-	if a1.isNumericConstant() {
-		return o.numericEqualityWithConstant(a0.z3, a1, exprType(a, a0.expr))
-	}
-	t0, t1 := exprType(a, a0.expr), exprType(a, a1.expr)
-	if isStaticallyKnown(t0) && isStaticallyKnown(t1) && t0.Kind() == t1.Kind() {
-		return o.staticNumericEquality(a0.z3, t0, a1.z3)
-	}
-	return o.dynamicNumericEquality(a0.z3, a1.z3)
-}
-
-func (o *operatorTranslator) staticNumericEquality(z0 *smt.Term, t0 *types.Type, z1 *smt.Term) *smt.Term {
-	c, ts := o.c, o.ts
-	switch t0.Kind() {
-	case types.IntKind:
-		return c.MkEq(ts.GetInt(z0), ts.GetInt(z1))
-	case types.UintKind:
-		return c.MkEq(ts.GetUint(z0), ts.GetUint(z1))
-	case types.DoubleKind:
-		return c.MkFPEq(ts.GetDouble(z0), ts.GetDouble(z1))
-	}
-	return c.MkFalse()
-}
-
-func (o *operatorTranslator) dynamicNumericEquality(z0, z1 *smt.Term) *smt.Term {
-	c, ts := o.c, o.ts
-	isIU0 := c.MkOr(ts.IsInt(z0), ts.IsUint(z0))
-	isIU1 := c.MkOr(ts.IsInt(z1), ts.IsUint(z1))
-	bothIU := c.MkAnd(isIU0, isIU1)
-	v0 := c.MkITE(ts.IsInt(z0), ts.GetInt(z0), c.MkITE(ts.IsUint(z0), ts.GetUint(z0), c.MkInt(0)))
-	v1 := c.MkITE(ts.IsInt(z1), ts.GetInt(z1), c.MkITE(ts.IsUint(z1), ts.GetUint(z1), c.MkInt(0)))
-	bothDouble := c.MkAnd(ts.IsDouble(z0), ts.IsDouble(z1))
-	iuAndDouble := c.MkAnd(isIU0, ts.IsDouble(z1))
-	doubleAndIU := c.MkAnd(ts.IsDouble(z0), isIU1)
-	fp0, fp1 := o.guardedDouble(z0), o.guardedDouble(z1)
-	return NewSwitch(c).
-		Case(bothIU, c.MkEq(v0, v1)).
-		Case(bothDouble, c.MkFPEq(ts.GetDouble(z0), ts.GetDouble(z1))).
-		Case(iuAndDouble, ts.intEqDouble(v0, fp1)).
-		Case(doubleAndIU, ts.intEqDouble(v1, fp0)).
-		Build(c.MkFalse())
-}
-
-func (o *operatorTranslator) guardedDouble(z *smt.Term) *smt.Term {
-	return o.c.MkITE(o.ts.IsDouble(z), o.ts.GetDouble(z), o.ts.MkFpDouble(0.0))
-}
-
-func hasOptionalElements(v tv) bool {
-	return v.isLiteral(ast.ListKind) && len(v.expr.AsList().OptionalIndices()) > 0
-}
-
-// unrollListEquality compares against a list literal element-wise.
-func (o *operatorTranslator) unrollListEquality(la, lb tv, a *ast.AST, taints *[]*smt.Term) *smt.Term {
-	c, ts := o.c, o.ts
-	lit := lb.expr
-	if la.isLiteral(ast.ListKind) {
-		lit = la.expr
-	}
-	t0, t1 := o.guaranteedType(la), o.guaranteedType(lb)
-	seq0 := ts.GetSeq(ts.GetListRef(la.z3))
-	seq1 := ts.GetSeq(ts.GetListRef(lb.z3))
-	eqs := []*smt.Term{c.MkEq(c.MkLength(seq0), c.MkLength(seq1))}
-	size := len(lit.AsList().Elements())
-	for i := 0; i < size; i++ {
-		idx := c.MkInt(int64(i))
-		e0, e1 := c.MkNth(seq0, idx), c.MkNth(seq1, idx)
-		if !la.isLiteral(ast.ListKind) && !hasConcreteElements(t0) {
-			o.x.constrainValidValue(c.MkAnd(ts.IsList(la.z3), c.MkLt(idx, c.MkLength(seq0))), e0)
-		}
-		if !lb.isLiteral(ast.ListKind) && !hasConcreteElements(t1) {
-			o.x.constrainValidValue(c.MkAnd(ts.IsList(lb.z3), c.MkLt(idx, c.MkLength(seq1))), e1)
-		}
-		if i >= o.limit {
-			o.constrainListElement(seq0, idx, e0, t0)
-			o.constrainListElement(seq1, idx, e1, t1)
-		}
-		ea := tv{e0, la.listElementAt(i), la.approx}
-		eb := tv{e1, lb.listElementAt(i), lb.approx}
-		eq := o.translateEquality(ea, eb, a, true)
-		eqs = append(eqs, c.MkAnd(ts.IsBool(eq.z3), ts.UnwrapBool(eq.z3)))
-		*taints = append(*taints, eq.approx)
-	}
-	return MkAndFlattened(c, eqs...)
-}
-
-// unrollMapEquality compares against a map literal key by key.
-func (o *operatorTranslator) unrollMapEquality(ma, mb tv, a *ast.AST, taints *[]*smt.Term) *smt.Term {
-	c, ts := o.c, o.ts
-	isLiteralA := ma.isLiteral(ast.MapKind) &&
-		!(mb.isLiteral(ast.MapKind) && hasContainerLiteralValue(mb) && !hasContainerLiteralValue(ma))
-	literal, other := mb, ma.z3
-	if isLiteralA {
-		literal, other = ma, mb.z3
-	}
-	isOtherMap := ts.IsMap(other)
-	litRef := ts.GetMapRef(literal.z3)
-	keys := ts.GetMapKeys(litRef)
-	values := ts.GetMapValues(litRef)
-	length := c.MkLength(keys)
-	otherRef := ts.GetMapRef(other)
-	otherKeys := ts.GetMapKeys(otherRef)
-	eqs := []*smt.Term{c.MkEq(length, c.MkLength(otherKeys))}
-	entries := literal.expr.AsMap().Entries()
-	inEntryOrder := true
-	for _, e := range entries {
-		if e.AsMapEntry().IsOptional() {
-			inEntryOrder = false
-		}
-	}
-	for i, en := range entries {
-		inBounds := c.MkLt(c.MkInt(int64(i)), length)
-		key := c.Simplify(c.MkNth(keys, c.MkInt(int64(i))))
-		eks := ts.equalKeys(key)
-		hasKey := ts.hasEqualKey(other, eks)
-		otherValue := ts.valueAtEqualKey(other, eks)
-		o.x.constrainValidValue(c.MkAnd(isOtherMap, inBounds, hasKey), otherValue)
-		value := c.MkSelect(values, key)
-		valueAst := en.AsMapEntry().Value()
-		isValueLiteral := inEntryOrder && isContainerLiteral(valueAst)
-		var lhs tv
-		if inEntryOrder {
-			lhs = tv{value, valueAst, literal.approx}
-		} else {
-			lhs = tv{value, nil, literal.approx}
-		}
-		veq := o.translateEquality(lhs, tv{otherValue, nil, c.MkFalse()}, a, true)
-		*taints = append(*taints, c.MkAnd(inBounds, veq.approx))
-		if !isValueLiteral {
-			*taints = append(*taints, o.x.recordApproximation(
-				"comparisons of lists or maps nested in maps",
-				MkAndFlattened(c, isOtherMap, inBounds, hasKey,
-					c.MkOr(
-						c.MkAnd(ts.IsList(value), ts.IsList(otherValue)),
-						c.MkAnd(ts.IsMap(value), ts.IsMap(otherValue))))))
-		}
-		eqs = append(eqs, c.MkImplies(inBounds, c.MkAnd(hasKey, ts.IsBool(veq.z3), ts.UnwrapBool(veq.z3))))
-	}
-	presence := c.MkConstArray(ts.celValueSort, c.MkFalse())
-	for j := range entries {
-		ok := c.MkNth(otherKeys, c.MkInt(int64(j)))
-		presence = c.MkITE(c.MkLt(c.MkInt(int64(j)), length), c.MkStore(presence, ok, c.MkTrue()), presence)
-	}
-	eqs = append(eqs, c.MkEq(ts.GetMapPresence(otherRef), presence))
-	return MkAndFlattened(c, eqs...)
-}
-
-func (o *operatorTranslator) mapEqualityAtLiteralKeys(ma, mb tv) *smt.Term {
-	c, ts := o.c, o.ts
-	isLiteralA := ma.isLiteral(ast.MapKind)
-	lit, oth := mb, ma
-	if isLiteralA {
-		lit, oth = ma, mb
-	}
-	litRef, otherRef := ts.GetMapRef(lit.z3), ts.GetMapRef(oth.z3)
-	keys := ts.GetMapKeys(litRef)
-	values := ts.GetMapValues(litRef)
-	otherValues := ts.GetMapValues(otherRef)
-	eqs := []*smt.Term{
-		c.MkEq(c.MkLength(keys), c.MkLength(ts.GetMapKeys(otherRef))),
-		c.MkEq(ts.GetMapPresence(litRef), ts.GetMapPresence(otherRef)),
-	}
-	size := len(lit.expr.AsMap().Entries())
-	for i := 0; i < size; i++ {
-		key := c.MkNth(keys, c.MkInt(int64(i)))
-		eqs = append(eqs, c.MkImplies(
-			c.MkLt(c.MkInt(int64(i)), c.MkLength(keys)),
-			ts.StructuralEquality(c.MkSelect(values, key), c.MkSelect(otherValues, key))))
-	}
-	return MkAndFlattened(c, eqs...)
-}
-
-func hasContainerLiteralValue(m tv) bool {
-	for _, e := range m.expr.AsMap().Entries() {
-		if isContainerLiteral(e.AsMapEntry().Value()) {
-			return true
-		}
-	}
-	return false
-}
-
 func isContainerLiteral(e ast.Expr) bool { return e.Kind() == ast.ListKind || e.Kind() == ast.MapKind }
-
-func (o *operatorTranslator) constrainListElement(seq, idx, elem *smt.Term, listType *types.Type) {
-	if listType.Kind() == types.ListKind {
-		c := o.c
-		o.x.addConstraint(c.MkImplies(c.MkLt(idx, c.MkLength(seq)), o.tcg.forType(elem, listElemType(listType))))
-	}
-}
-
-func (o *operatorTranslator) translateEquality(a0, a1 tv, a *ast.AST, isEquals bool) tv {
-	c, ts := o.c, o.ts
-	z0, z1 := a0.z3, a1.z3
-	t0, t1 := exprType(a, a0.expr), exprType(a, a1.expr)
-	var equality *smt.Term
-	taints := []*smt.Term{o.mayObserveTruncatedTypeConstraint(a, a0, a1)}
-	switch {
-	case isNumericType(t0) && isNumericType(t1):
-		equality = o.numericEquality(a0, a1, a)
-	case t0.Kind() == types.ListKind && t1.Kind() == types.ListKind &&
-		(a0.isLiteral(ast.ListKind) || a1.isLiteral(ast.ListKind)) &&
-		!hasOptionalElements(a0) && !hasOptionalElements(a1):
-		equality = o.unrollListEquality(a0, a1, a, &taints)
-	case a0.isLiteral(ast.MapKind) || a1.isLiteral(ast.MapKind):
-		var inner *smt.Term
-		if typeEquals(t0, t1) && hasStructuralEquality(t0) {
-			inner = o.mapEqualityAtLiteralKeys(a0, a1)
-		} else {
-			inner = o.unrollMapEquality(a0, a1, a, &taints)
-		}
-		equality = c.MkITE(c.MkAnd(ts.IsMap(z0), ts.IsMap(z1)), inner, ts.StructuralEquality(z0, z1))
-	case isStaticallyKnown(t0) && isStaticallyKnown(t1):
-		equality = ts.StructuralEquality(z0, z1)
-	default:
-		canBeNumeric0 := !isStaticallyKnown(t0) || isNumericType(t0)
-		canBeNumeric1 := !isStaticallyKnown(t1) || isNumericType(t1)
-		structural := ts.StructuralEquality(z0, z1)
-		if (a0.isLiteral(ast.ListKind) || a1.isLiteral(ast.ListKind)) && !hasOptionalElements(a0) && !hasOptionalElements(a1) {
-			structural = c.MkITE(c.MkAnd(ts.IsList(z0), ts.IsList(z1)), o.unrollListEquality(a0, a1, a, &taints), structural)
-		}
-		if canBeNumeric0 && canBeNumeric1 {
-			bothNumeric := c.MkAnd(o.isNumeric(z0), o.isNumeric(z1))
-			equality = c.MkITE(bothNumeric, o.numericEquality(a0, a1, a), structural)
-		} else {
-			equality = structural
-		}
-	}
-	if !isEquals {
-		equality = c.MkNot(equality)
-	}
-	opName := operators.NotEquals
-	if isEquals {
-		opName = operators.Equals
-	}
-	return propagateStrictOp(ts, opName, ts.WrapBool(equality), a0, a1).withApproximation(c, MkOrFlattened(c, taints...))
-}
-
-func (o *operatorTranslator) buildListIndex(lhs, rhs, guard *smt.Term, optional bool) *smt.Term {
-	c, ts := o.c, o.ts
-	seq := ts.GetSeq(ts.GetListRef(lhs))
-	idx := ts.GetInt(rhs)
-	inBounds := c.MkAnd(c.MkGe(idx, c.MkInt(0)), c.MkLt(idx, c.MkLength(seq)))
-	return o.finishIndex(inBounds, c.MkNth(seq, idx), guard, optional)
-}
-
-func (o *operatorTranslator) buildMapIndex(lhs, rhs, guard *smt.Term, optional bool) *smt.Term {
-	ts := o.ts
-	eks := ts.equalKeys(rhs)
-	return o.finishIndex(ts.hasEqualKey(lhs, eks), ts.valueAtEqualKey(lhs, eks), guard, optional)
-}
-
-func (o *operatorTranslator) finishIndex(found, val, guard *smt.Term, optional bool) *smt.Term {
-	c, ts := o.c, o.ts
-	o.x.constrainValidValue(c.MkAnd(guard, found), val)
-	if optional {
-		ref := c.MkApp(ts.OptionalOfRefFunc(), val)
-		o.x.addConstraint(c.MkEq(ts.GetOptionalValue(ref), val))
-		o.x.addConstraint(ts.OptHasValue(ref))
-		return c.MkITE(found, ts.MkOptionalOf(ref), ts.MkOptionalNone())
-	}
-	return c.MkITE(found, val, ts.MkError())
-}
-
-func (o *operatorTranslator) translateIndex(args []tv, a *ast.AST, optional bool) tv {
-	c, ts := o.c, o.ts
-	lhs, rhs := args[0], args[1]
-	lhsType := exprType(a, lhs.expr)
-	guaranteed := typeEquals(lhsType, o.guaranteedType(lhs))
-	lz, rz := lhs.z3, rhs.z3
-	isLhsOpt, lhsHasValue, shouldEval := c.MkFalse(), c.MkFalse(), c.MkTrue()
-	if optional {
-		isLhsOpt = ts.IsOptional(lz)
-		ref := ts.GetOptionalRef(lz)
-		lhsHasValue = ts.OptHasValue(ref)
-		lz = c.MkITE(isLhsOpt, ts.GetOptionalValue(ref), lz)
-		shouldEval = c.MkITE(isLhsOpt, lhsHasValue, c.MkTrue())
-		if isOptionalType(lhsType) {
-			lhsType = lhsType.Parameters()[0]
-		}
-	}
-	elem := o.buildAndConstrainIndex(lz, rz, lhsType, guaranteed, shouldEval, optional)
-	actual := elem.z3
-	if optional {
-		actual = c.MkITE(c.MkAnd(isLhsOpt, c.MkNot(lhsHasValue)), ts.MkOptionalNone(), actual)
-	}
-	opName := operators.Index
-	if optional {
-		opName = operators.OptIndex
-	}
-	listTrunc := o.x.recordUnrollLimitApproximation(c.MkAnd(
-		shouldEval,
-		ts.IsList(lz),
-		ts.IsInt(rz),
-		c.MkGe(ts.GetInt(rz), c.MkInt(int64(o.limit))),
-		c.MkLt(ts.GetInt(rz), c.MkLength(ts.GetSeq(ts.GetListRef(lz))))))
-	mapTrunc := c.MkAnd(shouldEval, o.x.isTruncatedMap(lz))
-	return propagateStrictOp(ts, opName, actual, args...).
-		withApproximation(c, MkOrFlattened(c, listTrunc, mapTrunc, elem.approx))
-}
-
-func (o *operatorTranslator) buildAndConstrainIndex(lz, rz *smt.Term, lhsType *types.Type, guaranteed bool, shouldEval *smt.Term, optional bool) tv {
-	c, ts := o.c, o.ts
-	var elemType *types.Type
-	switch lhsType.Kind() {
-	case types.ListKind:
-		elemType = listElemType(lhsType)
-	case types.MapKind:
-		elemType = mapValueType(lhsType)
-	}
-	if elemType != nil {
-		var actual *smt.Term
-		if lhsType.Kind() == types.MapKind {
-			actual = o.buildMapIndex(lz, rz, shouldEval, optional)
-		} else {
-			isIntIdx := ts.IsInt(rz)
-			actual = c.MkITE(isIntIdx, o.buildListIndex(lz, rz, c.MkAnd(shouldEval, isIntIdx), optional), ts.MkError())
-		}
-		finalType := elemType
-		if optional {
-			finalType = types.NewOptionalType(elemType)
-		}
-		isDefined := c.MkAnd(shouldEval, c.MkNot(ts.IsError(actual)))
-		tc := o.tcg.forType(actual, finalType)
-		if guaranteed {
-			o.x.addConstraint(c.MkImplies(isDefined, tc))
-			return tv{actual, nil, c.MkFalse()}
-		}
-		return tv{actual, nil, MkAndFlattened(c, isDefined, MkNotFlattened(c, tc))}
-	}
-	isListGuard := c.MkAnd(shouldEval, ts.IsList(lz), ts.IsInt(rz))
-	isMapGuard := c.MkAnd(shouldEval, ts.IsMap(lz))
-	res := NewSwitch(c).
-		Case(isListGuard, o.buildListIndex(lz, rz, isListGuard, optional)).
-		Case(isMapGuard, o.buildMapIndex(lz, rz, isMapGuard, optional)).
-		Build(ts.MkError())
-	return tv{res, nil, c.MkFalse()}
-}
-
-func (o *operatorTranslator) translateConditional(args []tv, a *ast.AST) tv {
-	c, ts := o.c, o.ts
-	cond, t, f := args[0], args[1], args[2]
-	condType := exprType(a, cond.expr)
-	condTrue := c.MkAnd(ts.IsBool(cond.z3), ts.UnwrapBool(cond.z3))
-	hasError := ts.IsError(cond.z3)
-	hasUnknown := ts.IsUnknown(cond.z3)
-	if !isExactly(condType, types.BoolType) {
-		hasError = c.MkOr(hasError, c.MkNot(ts.IsBool(cond.z3)))
-	}
-	unknownResult := cond.z3
-	if ts.isParameterizingUnknowns() {
-		unknownResult = ts.mkParameterizedUnknown(operators.Conditional, []*smt.Term{cond.z3, t.z3, f.z3})
-	}
-	res := NewSwitch(c).
-		Case(hasUnknown, unknownResult).
-		Case(hasError, ts.MkError()).
-		Case(condTrue, t.z3).
-		Build(f.z3)
-	safeError := c.MkAnd(hasError, c.MkNot(cond.approx))
-	safeUnknown := c.MkAnd(hasUnknown, c.MkNot(cond.approx))
-	taint := NewSwitch(c).
-		Case(hasUnknown, c.MkNot(safeUnknown)).
-		Case(hasError, c.MkNot(safeError)).
-		Case(condTrue, c.MkOr(cond.approx, t.approx)).
-		Build(c.MkOr(cond.approx, f.approx))
-	return tv{res, nil, taint}
-}
-
-func (o *operatorTranslator) translateNotStrictlyFalse(args []tv) tv {
-	c, ts := o.c, o.ts
-	arg := args[0]
-	isFalse := c.MkAnd(ts.IsBool(arg.z3), c.MkNot(ts.UnwrapBool(arg.z3)))
-	return tv{ts.WrapBool(c.MkNot(isFalse)), nil, arg.approx}
-}
-
-// guaranteedType is the type v is guaranteed to conform to at runtime: the
-// declared type of an input variable, or dyn.
-func (o *operatorTranslator) guaranteedType(v tv) *types.Type { return o.x.guaranteedType(v.z3) }
-
-// mayObserveTruncatedTypeConstraint is whether observing args together may
-// expose a value beyond a truncated type constraint in any of them.
-func (o *operatorTranslator) mayObserveTruncatedTypeConstraint(a *ast.AST, args ...tv) *smt.Term {
-	c := o.c
-	all := true
-	for _, arg := range args {
-		if !isConcrete(exprType(a, arg.expr)) {
-			all = false
-		}
-	}
-	if all {
-		return c.MkFalse()
-	}
-	terms := make([]*smt.Term, len(args))
-	for i, arg := range args {
-		terms[i] = o.ts.hasTruncatedTypeConstraint(arg.z3)
-	}
-	return o.x.recordUnrollLimitApproximation(MkOrFlattened(c, terms...))
-}

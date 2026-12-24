@@ -263,7 +263,9 @@ func TestProperties(t *testing.T) {
 		{"!isSemver(s) || !semver(s).isGreaterThan(semver('1.0.0')) || semver(s).major() >= 1", verifier.Verified},
 		// Formats.
 		{"format.named(s).hasValue() == (s in ['dns1123Label', 'dns1123Subdomain', 'dns1035Label', 'qualifiedName', 'dns1123LabelPrefix', 'dns1123SubdomainPrefix', 'dns1035LabelPrefix', 'labelValue', 'uri', 'uuid', 'byte', 'date', 'datetime'])", verifier.Verified},
-		{"!format.named(s).hasValue() || format.named(s).value().validate(u) == format.named(s).value().validate(u)", verifier.Verified},
+		// Like cel-java, an optional's value is typed only if it comes from optional.of,
+		// so comparing validate's optional(list(string)) results compares dyn lists.
+		{"!format.named(s).hasValue() || format.named(s).value().validate(u) == format.named(s).value().validate(u)", verifier.Inconclusive},
 		// Lists: exact up to the unroll limit.
 		{"size(l) == 0 || size(l) > 5 || l.min() <= l.max()", verifier.Verified},
 		{"size(l) < 2 || size(l) > 5 || !l.isSorted() || l[0] <= l[1]", verifier.Verified},

@@ -308,6 +308,40 @@ func (c *Canonicalizer) RenderPretty(id int) string {
 	return sb.String()
 }
 
+// ModelDependent reports whether the first difference between two transcripts
+// comes after a satisfiable check. What a verifier does with a model (refining
+// it, preferring other witnesses) depends on which model Z3 returned, and Z3
+// picks models by its internal term ids, which differ between processes and
+// between cel-java's garbage-collected terms and the Go port's.
+func (c *Canonicalizer) ModelDependent(want, got []Query) bool {
+	sat := false
+	for i := range want {
+		if i >= len(got) || want[i].Method != got[i].Method {
+			return sat
+		}
+		w, g := want[i].Commands, got[i].Commands
+		for j := range w {
+			if j >= len(g) {
+				return sat
+			}
+			wc, gc := w[j], g[j]
+			if wc.Kind != gc.Kind || (wc.Kind == "assert" && wc.Term != gc.Term) {
+				return sat
+			}
+			if wc.Kind == "check" {
+				if wc.Status != gc.Status {
+					return false
+				}
+				sat = sat || wc.Status == "SATISFIABLE"
+			}
+		}
+		if len(g) > len(w) {
+			return sat
+		}
+	}
+	return sat
+}
+
 // Diff compares two parsed transcripts and describes the first difference.
 func (c *Canonicalizer) Diff(want, got []Query) string {
 	if len(want) != len(got) {

@@ -19,21 +19,18 @@ type comprehensionTranslator struct {
 	tr    *astTranslator
 }
 
-type iterationElement struct{ keyOrIndex, value *smt.Term }
+// iterationElement holds the values an iteration binds: the key (or index)
+// and the value, without their AST nodes.
+type iterationElement struct{ key, value tv }
+
+func newIterationElement(key, value tv) iterationElement {
+	return iterationElement{key.withZ3Expr(key.z3, nil), value.withZ3Expr(value.z3, nil)}
+}
 
 func (ct *comprehensionTranslator) translate(e ast.Expr, a *ast.AST) tv {
 	c, ts := ct.c, ct.ts
 	comp := e.AsComprehension()
 	rangeExpr := comp.IterRange()
-	rangeName, isIdent := qualifiedIdent(a, rangeExpr)
-	if rangeExpr.Kind() == ast.IdentKind {
-		rangeName, isIdent = rangeExpr.AsIdent(), true
-	}
-	if isIdent {
-		if v, ok := ct.x.lookupSymbol(rangeName); ok && v.expr != nil {
-			rangeExpr = v.expr
-		}
-	}
 	var elems []iterationElement
 	var taints []*smt.Term
 	var allRange []*smt.Term
@@ -42,43 +39,62 @@ func (ct *comprehensionTranslator) translate(e ast.Expr, a *ast.AST) tv {
 		for i, el := range rangeExpr.AsList().Elements() {
 			v := ct.tr.translateExpr(el, a)
 			taints = append(taints, v.approx)
-			elems = append(elems, iterationElement{ts.MkInt(int64(i)), v.z3})
+			elems = append(elems, newIterationElement(tv{z3: ts.MkInt(int64(i)), approx: c.MkFalse()}, v))
 			allRange = append(allRange, v.z3)
 		}
 	case rangeExpr.Kind() == ast.MapKind && !hasOptionalEntry(rangeExpr):
 		for _, en := range rangeExpr.AsMap().Entries() {
 			me := en.AsMapEntry()
 			k := ct.tr.translateExpr(me.Key(), a)
-			taints = append(taints, k.approx)
 			v := ct.tr.translateExpr(me.Value(), a)
-			taints = append(taints, v.approx)
-			elems = append(elems, iterationElement{k.z3, v.z3})
-			allRange = append(allRange, k.z3, v.z3)
+			taints = append(taints, k.approx, v.approx)
+			elems = append(elems, newIterationElement(k, v))
 		}
+		allRange = append(allRange, ct.tr.translateExpr(rangeExpr, a).z3)
 	default:
 		return ct.translateDynamic(e, a)
 	}
 	accuTV := ct.tr.translateExpr(comp.AccuInit(), a)
 	accu := accuTV.z3
 	taints = append(taints, accuTV.approx)
+	unverifieds := []*smt.Term{accuTV.mayHaveUnverifiedEntry(c)}
 	isMap := rangeExpr.Kind() == ast.MapKind
-	isTwoVar := comp.IterVar2() != ""
 	for _, el := range elems {
 		cur := accu
-		accu = withIterationScope(ct, comp, el.keyOrIndex, el.value, cur, isMap, isTwoVar, func() *smt.Term {
+		accu = withIterationScope(ct, comp, el, cur, isMap, func() *smt.Term {
 			cond := ct.tr.translateExpr(comp.LoopCondition(), a)
 			step := ct.tr.translateExpr(comp.LoopStep(), a)
 			taints = append(taints, step.approx)
+			unverifieds = append(unverifieds, step.mayHaveUnverifiedEntry(c))
 			return c.MkITE(ts.UnwrapBool(cond.z3), step.z3, cur)
 		})
 	}
-	res := withScope(ct.x, comp.AccuVar(), tv{accu, nil, MkOrFlattened(c, taints...)}, func() tv {
+	accuVal := tv{z3: accu, approx: MkOrFlattened(c, taints...), unverified: MkOrFlattened(c, unverifieds...)}
+	res := withScope(ct.x, comp.AccuVar(), accuVal, func() tv {
 		return ct.tr.translateExpr(comp.Result(), a)
 	})
-	return tv{
-		ts.propagateErrorAndUnknown("comprehension", res.z3, allRange, append([]*smt.Term{res.z3}, allRange...)),
-		e, res.approx,
+	return res.withZ3Expr(
+		ts.propagateErrorAndUnknown("comprehension", res.z3, allRange, append([]*smt.Term{res.z3}, allRange...)), e)
+}
+
+// unrollLimitFor is the size of the literal held by a policy variable or
+// cel.@block index range, else the unroll limit, so the literal unrolls in
+// full as if written inline.
+func (ct *comprehensionTranslator) unrollLimitFor(rangeExpr ast.Expr) int {
+	if rangeExpr.Kind() != ast.IdentKind {
+		return ct.limit
 	}
+	v, ok := ct.x.lookupSymbol(rangeExpr.AsIdent())
+	if !ok || v.expr == nil {
+		return ct.limit
+	}
+	switch v.expr.Kind() {
+	case ast.ListKind:
+		return len(v.expr.AsList().Elements())
+	case ast.MapKind:
+		return len(v.expr.AsMap().Entries())
+	}
+	return ct.limit
 }
 
 func hasOptionalEntry(e ast.Expr) bool {
@@ -103,7 +119,7 @@ func (ct *comprehensionTranslator) translateDynamic(e ast.Expr, a *ast.AST) tv {
 			c.MkOr(ts.IsList(rng), ts.IsMap(rng)))
 		ct.x.addUnmodeledResult(isRuntimeListOrMap)
 		res := c.MkITE(c.MkOr(ts.IsUnknown(rangeTV.z3), isRuntimeListOrMap), ct.mkParameterizedUnknown(e, a), ts.MkError())
-		return tv{res, e, MkOrFlattened(c, rangeTV.approx, isRuntimeListOrMap)}
+		return tv{z3: res, expr: e, approx: MkOrFlattened(c, rangeTV.approx, isRuntimeListOrMap)}
 	}
 	var seq, presence *smt.Term
 	if isMap {
@@ -117,43 +133,41 @@ func (ct *comprehensionTranslator) translateDynamic(e ast.Expr, a *ast.AST) tv {
 	if isMap {
 		validRange = ts.IsMap(rng)
 	}
-	isTruncated := ct.x.recordUnrollLimitApproximation(c.MkAnd(validRange, c.MkGt(length, c.MkInt(int64(ct.limit)))))
+	limit := ct.unrollLimitFor(comp.IterRange())
+	isTruncated := ct.x.recordUnrollLimitApproximation(c.MkAnd(validRange, c.MkGt(length, c.MkInt(int64(limit)))))
 	ct.x.addUnmodeledResult(isTruncated)
 	if isAllMacro(comp) || isExistsMacro(comp) {
-		return ct.unrollAllAndExists(e, a, seq, length, presence, isTruncated, rangeTV)
+		return ct.unrollAllAndExists(e, a, seq, length, presence, isTruncated, rangeTV, limit)
 	}
-	return ct.unrollMapAndFilter(e, a, seq, length, presence, isTruncated, rangeTV)
+	return ct.unrollMapAndFilter(e, a, seq, length, presence, isTruncated, rangeTV, limit)
 }
 
-func withIterationScope[T any](ct *comprehensionTranslator, comp ast.ComprehensionExpr, keyOrIndex, value, accu *smt.Term, isMap, isTwoVar bool, f func() T) T {
+func withIterationScope[T any](ct *comprehensionTranslator, comp ast.ComprehensionExpr, el iterationElement, accu *smt.Term, isMap bool, f func() T) T {
 	c := ct.c
+	// Standard and extension macros never read fields or indices of accuVar in loopStep.
 	bindAccu := func() T {
-		return withScope(ct.x, comp.AccuVar(), tv{accu, nil, c.MkFalse()}, f)
+		return withScope(ct.x, comp.AccuVar(), tv{z3: accu, approx: c.MkFalse()}, f)
 	}
+	isTwoVar := comp.IterVar2() != ""
+	inner := bindAccu
 	if isTwoVar {
-		return withScope(ct.x, comp.IterVar(), tv{keyOrIndex, nil, c.MkFalse()}, func() T {
-			return withScope(ct.x, comp.IterVar2(), tv{value, nil, c.MkFalse()}, bindAccu)
-		})
+		inner = func() T { return withScope(ct.x, comp.IterVar2(), el.value, bindAccu) }
 	}
-	iterVal := value
-	if isMap {
-		iterVal = keyOrIndex
+	first := el.value
+	if isTwoVar || isMap {
+		first = el.key
 	}
-	return withScope(ct.x, comp.IterVar(), tv{iterVal, nil, c.MkFalse()}, bindAccu)
+	return withScope(ct.x, comp.IterVar(), first, inner)
 }
 
-func (ct *comprehensionTranslator) iterationElement(x, idx, rng *smt.Term, isMap, isTwoVar bool) iterationElement {
-	ts := ct.ts
+func (ct *comprehensionTranslator) iterationElement(x, idx *smt.Term, rangeTV tv, isMap bool) iterationElement {
+	c, ts := ct.c, ct.ts
 	if isMap {
-		if isTwoVar {
-			return iterationElement{x, ct.c.MkSelect(ts.GetMapValues(ts.GetMapRef(rng)), x)}
-		}
-		return iterationElement{x, nil}
+		return newIterationElement(
+			tv{z3: x, approx: c.MkFalse(), unverified: rangeTV.unverified},
+			rangeTV.withZ3Expr(c.MkSelect(ts.GetMapValues(ts.GetMapRef(rangeTV.z3)), x), nil))
 	}
-	if isTwoVar {
-		return iterationElement{ts.WrapInt(idx), x}
-	}
-	return iterationElement{nil, x}
+	return newIterationElement(tv{z3: ts.WrapInt(idx), approx: c.MkFalse()}, rangeTV.withZ3Expr(x, nil))
 }
 
 type boundedIteration struct {
@@ -161,20 +175,19 @@ type boundedIteration struct {
 	step     tv
 }
 
-func (ct *comprehensionTranslator) unrollAllAndExists(e ast.Expr, a *ast.AST, seq, length, presence, isTruncated *smt.Term, rangeTV tv) tv {
+func (ct *comprehensionTranslator) unrollAllAndExists(e ast.Expr, a *ast.AST, seq, length, presence, isTruncated *smt.Term, rangeTV tv, limit int) tv {
 	c := ct.c
 	comp := e.AsComprehension()
 	var iters []boundedIteration
 	accuInit := ct.tr.translateExpr(comp.AccuInit(), a)
 	isMap := presence != nil
-	isTwoVar := comp.IterVar2() != ""
-	for i := 0; i < ct.limit; i++ {
+	for i := 0; i < limit; i++ {
 		idx := c.MkInt(int64(i))
 		inBounds := c.MkLt(idx, length)
 		x := c.MkNth(seq, idx)
 		ct.constrainIterationElement(idx, length, x, inBounds, presence, rangeTV.z3)
-		el := ct.iterationElement(x, idx, rangeTV.z3, isMap, isTwoVar)
-		step := withIterationScope(ct, comp, el.keyOrIndex, el.value, accuInit.z3, isMap, isTwoVar, func() tv {
+		el := ct.iterationElement(x, idx, rangeTV, isMap)
+		step := withIterationScope(ct, comp, el, accuInit.z3, isMap, func() tv {
 			return ct.tr.translateExpr(comp.LoopStep(), a)
 		})
 		iters = append(iters, boundedIteration{inBounds, step})
@@ -182,28 +195,30 @@ func (ct *comprehensionTranslator) unrollAllAndExists(e ast.Expr, a *ast.AST, se
 	return ct.reduceAllOrExists(iters, isTruncated, rangeTV, isAllMacro(comp), e, a)
 }
 
-func (ct *comprehensionTranslator) unrollMapAndFilter(e ast.Expr, a *ast.AST, seq, length, presence, isTruncated *smt.Term, rangeTV tv) tv {
+func (ct *comprehensionTranslator) unrollMapAndFilter(e ast.Expr, a *ast.AST, seq, length, presence, isTruncated *smt.Term, rangeTV tv, limit int) tv {
 	c, ts := ct.c, ct.ts
 	comp := e.AsComprehension()
 	accuTV := ct.tr.translateExpr(comp.AccuInit(), a)
 	accu := accuTV.z3
 	isMap := presence != nil
-	isTwoVar := comp.IterVar2() != ""
 	taints := []*smt.Term{accuTV.approx, rangeTV.approx}
-	for i := 0; i < ct.limit; i++ {
+	var unverifieds []*smt.Term
+	for i := 0; i < limit; i++ {
 		idx := c.MkInt(int64(i))
 		inBounds := c.MkLt(idx, length)
 		x := c.MkNth(seq, idx)
 		ct.constrainIterationElement(idx, length, x, inBounds, presence, rangeTV.z3)
 		cur := accu
-		el := ct.iterationElement(x, idx, rangeTV.z3, isMap, isTwoVar)
-		step := withIterationScope(ct, comp, el.keyOrIndex, el.value, cur, isMap, isTwoVar, func() tv {
+		el := ct.iterationElement(x, idx, rangeTV, isMap)
+		step := withIterationScope(ct, comp, el, cur, isMap, func() tv {
 			return ct.tr.translateExpr(comp.LoopStep(), a)
 		})
 		taints = append(taints, c.MkAnd(inBounds, step.approx))
+		unverifieds = append(unverifieds, MkAndFlattened(c, inBounds, step.mayHaveUnverifiedEntry(c)))
 		accu = c.MkITE(inBounds, step.z3, cur)
 	}
-	res := withScope(ct.x, comp.AccuVar(), tv{accu, nil, MkOrFlattened(c, taints...)}, func() tv {
+	accuVal := tv{z3: accu, approx: MkOrFlattened(c, taints...), unverified: MkOrFlattened(c, unverifieds...)}
+	res := withScope(ct.x, comp.AccuVar(), accuVal, func() tv {
 		return ct.tr.translateExpr(comp.Result(), a)
 	})
 	rangeIsError := ts.IsError(rangeTV.z3)
@@ -220,7 +235,7 @@ func (ct *comprehensionTranslator) unrollMapAndFilter(e ast.Expr, a *ast.AST, se
 		Build(res.z3)
 	taint := c.MkITE(c.MkOr(rangeIsError, rangeIsUnknown), rangeTV.approx,
 		MkOrFlattened(c, res.approx, isTruncated, conditionUnmodeled))
-	return tv{final, e, taint}
+	return tv{z3: final, expr: e, approx: taint, unverified: res.unverified}
 }
 
 func (ct *comprehensionTranslator) constrainIterationElement(idx, length, x, inBounds, presence, rng *smt.Term) {
@@ -280,7 +295,7 @@ func (ct *comprehensionTranslator) reduceAllOrExists(iters []boundedIteration, i
 		Case(c.MkOr(hasUnknown, isTruncated), c.MkOr(rangeTV.approx, isTruncated, anyActiveTaint)).
 		Case(hasError, c.MkOr(rangeTV.approx, anyActiveTaint)).
 		Build(MkOrFlattened(c, anyActiveTaint, rangeTV.approx))
-	return tv{res, e, taint}
+	return tv{z3: res, expr: e, approx: taint}
 }
 
 func isAllMacro(comp ast.ComprehensionExpr) bool {

@@ -100,7 +100,11 @@ func addAxiom() *FunctionAxiom {
 func subtractAxiom() *FunctionAxiom {
 	return std("_-_").
 		Binary("subtract_int64", arithTranslator(sub, getInt, getInt, wrapInt, intOverflow)).
-		Binary("subtract_timestamp_timestamp", arithTranslator(sub, getTimestamp, getTimestamp, wrapDur, durOverflow)).
+		Binary("subtract_timestamp_timestamp", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), l, r *smt.Term) (*smt.Term, bool) {
+			a1, a2 := ts.GetTimestamp(l), ts.GetTimestamp(r)
+			res := ts.WrapDuration(c.MkSub(a1, a2))
+			return ts.WithRuntimeError(res, c.MkOr(ts.CheckTimestampOverflow(a1), ts.CheckTimestampOverflow(a2))), true
+		}).
 		Binary("subtract_timestamp_duration", arithTranslator(sub, getTimestamp, getDuration, wrapTs, tsOverflow)).
 		Binary("subtract_duration_duration", arithTranslator(sub, getDuration, getDuration, wrapDur, durOverflow)).
 		Binary("subtract_uint64", uintArith(sub)).
@@ -191,22 +195,24 @@ func mapInsertAxiom() *FunctionAxiom {
 }
 
 func typeAxiom() *FunctionAxiom {
-	return std("type").Overload("type", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), args, approx []*smt.Term) (OverloadResult, bool) {
+	return std("type").Overload("type", func(c *smt.Context, ts *TypeSystem, sink func(*smt.Term), args, approx []*smt.Term) (OverloadResult, bool) {
 		v := args[0]
+		sink(ts.isValidStructTypeName(v))
 		res := NewSwitch(c).
-			Case(ts.IsStruct(v), ts.WrapString(ts.GetMsgTypeName(ts.GetMessageRef(v)))).
-			Case(ts.IsOptional(v), ts.MkString("optional_type")).
-			Case(ts.IsNull(v), ts.MkString("null_type")).
-			Case(ts.IsTimestamp(v), ts.MkString("google.protobuf.Timestamp")).
-			Case(ts.IsDuration(v), ts.MkString("google.protobuf.Duration")).
-			Case(ts.IsMap(v), ts.MkString("map")).
-			Case(ts.IsList(v), ts.MkString("list")).
-			Case(ts.IsBytes(v), ts.MkString("bytes")).
-			Case(ts.IsString(v), ts.MkString("string")).
-			Case(ts.IsDouble(v), ts.MkString("double")).
-			Case(ts.IsUint(v), ts.MkString("uint")).
-			Case(ts.IsInt(v), ts.MkString("int")).
-			Case(ts.IsBool(v), ts.MkString("bool")).
+			Case(ts.IsStruct(v), ts.WrapType(ts.GetMsgTypeName(ts.GetMessageRef(v)))).
+			Case(ts.IsOptional(v), ts.MkType("optional_type")).
+			Case(ts.IsNull(v), ts.MkType("null_type")).
+			Case(ts.IsTimestamp(v), ts.MkType("google.protobuf.Timestamp")).
+			Case(ts.IsDuration(v), ts.MkType("google.protobuf.Duration")).
+			Case(ts.IsMap(v), ts.MkType("map")).
+			Case(ts.IsList(v), ts.MkType("list")).
+			Case(ts.IsBytes(v), ts.MkType("bytes")).
+			Case(ts.IsString(v), ts.MkType("string")).
+			Case(ts.IsDouble(v), ts.MkType("double")).
+			Case(ts.IsUint(v), ts.MkType("uint")).
+			Case(ts.IsInt(v), ts.MkType("int")).
+			Case(ts.IsBool(v), ts.MkType("bool")).
+			Case(ts.IsType(v), ts.MkType("type")).
 			Build(ts.MkError())
 		// An approximate argument may have a different kind (or be an error) at runtime.
 		return OverloadResult{res, approx[0]}, true
@@ -215,33 +221,11 @@ func typeAxiom() *FunctionAxiom {
 
 func inAxiom() *FunctionAxiom {
 	return std("@in").
+		// Matches by terms, which is CEL equality when lhs has the list's element
+		// type and that type compares by terms; the operator translator compares
+		// other lists by CEL equality.
 		Binary("in_list", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), lhs, rhs *smt.Term) (*smt.Term, bool) {
-			seq := ts.GetSeq(ts.GetListRef(rhs))
-			structContains := c.MkContains(seq, c.MkUnit(lhs))
-			isDouble := ts.IsDouble(lhs)
-			fp := ts.GetDouble(lhs)
-			isNaN := c.MkFPIsNaN(fp)
-			isZero := c.MkFPIsZero(fp)
-			posZero := ts.WrapDouble(ts.MkFpDouble(0.0))
-			negZero := ts.WrapDouble(ts.MkFpDouble(math.Copysign(0, -1)))
-			intZero := ts.WrapInt(c.MkInt(0))
-			uintZero := ts.WrapUint(c.MkInt(0))
-			containsAnyZero := c.MkOr(
-				c.MkContains(seq, c.MkUnit(posZero)),
-				c.MkContains(seq, c.MkUnit(negZero)),
-				c.MkContains(seq, c.MkUnit(intZero)),
-				c.MkContains(seq, c.MkUnit(uintZero)))
-			doubleInList := c.MkITE(isNaN, c.MkFalse(), c.MkITE(isZero, containsAnyZero, structContains))
-			isInt, isUint := ts.IsInt(lhs), ts.IsUint(lhs)
-			isIntOrUint := c.MkOr(isInt, isUint)
-			intVal := c.MkITE(isInt, ts.GetInt(lhs), ts.GetUint(lhs))
-			isIntZero := c.MkEq(intVal, c.MkInt(0))
-			containsIntOrUint := c.MkOr(
-				c.MkAnd(c.MkNot(ts.CheckIntOverflow(intVal)), c.MkContains(seq, c.MkUnit(ts.WrapInt(intVal)))),
-				c.MkAnd(c.MkNot(ts.CheckUintOverflow(intVal)), c.MkContains(seq, c.MkUnit(ts.WrapUint(intVal)))))
-			intInList := c.MkITE(isIntZero, containsAnyZero, containsIntOrUint)
-			match := c.MkITE(isDouble, doubleInList, c.MkITE(isIntOrUint, intInList, structContains))
-			return ts.WrapBool(match), true
+			return ts.WrapBool(c.MkContains(ts.GetSeq(ts.GetListRef(rhs)), c.MkUnit(lhs))), true
 		}).
 		Binary("in_map", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), lhs, rhs *smt.Term) (*smt.Term, bool) {
 			return ts.WrapBool(ts.HasEqualKey(rhs, lhs)), true
@@ -429,7 +413,6 @@ func optionalAxioms() []*FunctionAxiom {
 	unary := func(name string, t UnaryTranslator) *FunctionAxiom {
 		return std(name).Unary(singleOverload(name), t, false)
 	}
-	binary := func(name string, t BinaryTranslator) *FunctionAxiom { return std(name).Binary(singleOverload(name), t) }
 	return []*FunctionAxiom{
 		std("optional.none").Overload(singleOverload("optional.none"), func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), _, _ []*smt.Term) (OverloadResult, bool) {
 			return OverloadResult{ts.MkOptionalNone(), c.MkFalse()}, true
@@ -453,41 +436,6 @@ func optionalAxioms() []*FunctionAxiom {
 		unary("value", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), v *smt.Term) (*smt.Term, bool) {
 			ref := ts.GetOptionalRef(v)
 			return c.MkITE(ts.OptHasValue(ref), ts.GetOptionalValue(ref), ts.MkError()), true
-		}),
-		binary("orValue", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), v, other *smt.Term) (*smt.Term, bool) {
-			ref := ts.GetOptionalRef(v)
-			return c.MkITE(ts.OptHasValue(ref), ts.GetOptionalValue(ref), other), true
-		}),
-		binary("or", func(c *smt.Context, ts *TypeSystem, _ func(*smt.Term), v, other *smt.Term) (*smt.Term, bool) {
-			ref := ts.GetOptionalRef(v)
-			return c.MkITE(ts.OptHasValue(ref), v, other), true
-		}),
-		binary("_?._", func(c *smt.Context, ts *TypeSystem, sink func(*smt.Term), operand, field *smt.Term) (*smt.Term, bool) {
-			ref := ts.GetOptionalRef(operand)
-			isOpt := ts.IsOptional(operand)
-			hasValue := ts.OptHasValue(ref)
-			actual := c.MkITE(isOpt, ts.GetOptionalValue(ref), operand)
-			isMap, isMsg := ts.IsMap(actual), ts.IsMessage(actual)
-			validTarget := c.MkOr(isMap, isMsg)
-			msgField := ts.GetString(field)
-			msgRef, mapRef := ts.GetMessageRef(actual), ts.GetMapRef(actual)
-			presence := NewSwitch(c).
-				Case(isMsg, c.MkSelect(ts.GetMsgPresence(msgRef), msgField)).
-				Case(isMap, c.MkSelect(ts.GetMapPresence(mapRef), field)).
-				Build(c.MkFalse())
-			value := NewSwitch(c).
-				Case(isMsg, c.MkSelect(ts.GetMsgValues(msgRef), msgField)).
-				Case(isMap, c.MkSelect(ts.GetMapValues(mapRef), field)).
-				Build(ts.MkError())
-			notError := c.MkNot(c.MkEq(value, ts.MkError()))
-			shouldEvaluate := c.MkITE(isOpt, hasValue, c.MkTrue())
-			sink(c.MkImplies(MkAndFlattened(c, shouldEvaluate, validTarget, presence), notError))
-			resRef := c.MkApp(ts.OptionalOfRefFunc(), value)
-			sink(c.MkEq(ts.GetOptionalValue(resRef), value))
-			sink(ts.OptHasValue(resRef))
-			optResult := c.MkITE(presence, ts.MkOptionalOf(resRef), ts.MkOptionalNone())
-			result := c.MkITE(validTarget, optResult, ts.MkError())
-			return c.MkITE(c.MkAnd(isOpt, c.MkNot(hasValue)), ts.MkOptionalNone(), result), true
 		}),
 	}
 }

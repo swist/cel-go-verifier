@@ -1,399 +1,238 @@
 package verifier
 
 import (
-	"math"
+	"fmt"
 
 	"cel.dev/cel-go/common/ast"
 	"cel.dev/cel-go/common/types"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/swist/cel-go-verifier/smt"
 )
 
-// TypeProvider describes the message types the verifier models.
+// TypeProvider describes the struct types the verifier models.
 type TypeProvider interface {
-	// StructTypeNames lists the message types, in a stable order. The order
-	// determines the order of the cases of dynamic field selections.
+	// StructTypeNames lists the struct types, in a stable order.
 	StructTypeNames() []string
-	// FieldType returns the type of a field of a message type.
+	// FieldType returns the type of a field of a struct type.
 	FieldType(message, field string) (FieldInfo, bool)
 }
 
-// FieldInfo describes a message field.
+// ProtoTypes is implemented by type providers whose struct types are
+// protobuf messages. Their literals and fields follow protobuf semantics:
+// field presence, oneofs, numeric widths and closed enums.
+type ProtoTypes interface {
+	MessageDescriptor(name string) (protoreflect.MessageDescriptor, bool)
+}
+
+// FieldInfo describes a struct field.
 type FieldInfo struct {
+	// Type is the field's type. Protobuf enums are int types for which
+	// EnumTypeName reports the enum's name.
 	Type *types.Type
-	// IsEnum marks enum fields, which hold ints but aren't constrained to int's range.
+	// IsEnum marks singular enum fields.
 	IsEnum bool
+	// Proto describes the field of a protobuf message, or is nil.
+	Proto protoreflect.FieldDescriptor
 }
 
 const maxUint32 = 0xFFFFFFFF
 
-// structTranslator translates message construction and field selection.
+var enumTypes = map[*types.Type]string{}
+var enumTypesByName = map[string]*types.Type{}
+
+// EnumType returns the type of values of the protobuf enum name: an int type
+// that EnumTypeName recognizes.
+func EnumType(name string) *types.Type {
+	if t, ok := enumTypesByName[name]; ok {
+		return t
+	}
+	t := *types.IntType
+	enumTypes[&t] = name
+	enumTypesByName[name] = &t
+	return &t
+}
+
+// EnumTypeName returns the name of the enum t is the type of, if any.
+func EnumTypeName(t *types.Type) (string, bool) {
+	n, ok := enumTypes[t]
+	return n, ok
+}
+
+func isEnumType(t *types.Type) bool { _, ok := enumTypes[t]; return ok }
+
+// structTranslator translates struct literals.
 type structTranslator struct {
-	x         *translationContext
-	c         *smt.Context
-	ts        *TypeSystem
-	tcg       *typeConstraintGenerator
-	tp        TypeProvider
-	tr        *astTranslator
-	emptyMsg  map[string]*smt.Term
-	emptyList *smt.Term
-	emptyMap  *smt.Term
+	x        *translationContext
+	c        *smt.Context
+	ts       *TypeSystem
+	tr       *astTranslator
+	fv       *fieldValidator
+	proto    *protoStructModel
+	defModel *defaultStructModel
+	defaults *defaultValues
+	wkt      *wktTranslator
+}
+
+func newStructTranslators(x *translationContext, tp TypeProvider, tr *astTranslator) (*structTranslator, *selectTranslator) {
+	defaults := &defaultValues{x: x, c: x.c, ts: x.ts, emptyMsg: map[string]*smt.Term{}}
+	fv := newFieldValidator(x)
+	proto := &protoStructModel{x: x, c: x.c, ts: x.ts, tp: tp, defaults: defaults}
+	st := &structTranslator{
+		x: x, c: x.c, ts: x.ts, tr: tr, fv: fv, proto: proto, defaults: defaults,
+		defModel: &defaultStructModel{x: x, c: x.c, defaults: defaults, unsetBools: map[[2]string]*smt.Term{}},
+	}
+	st.wkt = &wktTranslator{x: x, c: x.c, ts: x.ts, st: st, fv: fv, defaults: defaults}
+	sel := &selectTranslator{x: x, c: x.c, ts: x.ts, tr: tr, defaults: defaults, proto: proto, tp: tp}
+	return st, sel
 }
 
 func (st *structTranslator) translateStruct(e ast.Expr, a *ast.AST) tv {
 	c, ts := st.c, st.ts
 	s := e.AsStruct()
 	name := s.TypeName()
-	switch {
-	case name == valueMessage || name == listValueMessage || name == structMessage:
-		return st.translateJSONWkt(e, a)
-	case isWrapperType(name):
-		return st.translateWrapper(e, a)
-	case name == timestampMessage:
-		return st.translateTimeWkt(e, a, 0, func(seconds, nanos, total *smt.Term) *smt.Term {
-			return ts.WithRuntimeError(ts.WrapTimestamp(total), ts.CheckTimestampOverflow(total))
-		})
-	case name == durationMessage:
-		return st.translateTimeWkt(e, a, -maxNanos, func(seconds, nanos, total *smt.Term) *smt.Term {
-			signMismatch := c.MkOr(
-				c.MkAnd(c.MkGt(seconds, c.MkInt(0)), c.MkLt(nanos, c.MkInt(0))),
-				c.MkAnd(c.MkLt(seconds, c.MkInt(0)), c.MkGt(nanos, c.MkInt(0))))
-			return ts.WithRuntimeError(ts.WrapDuration(total), signMismatch, ts.CheckDurationOverflow(total))
-		})
+	if isWellKnownType(name) {
+		return st.wkt.translate(e, a)
 	}
-	if len(s.Fields()) == 0 {
-		return tv{st.defaultValue(types.NewObjectType(name)), e, c.MkFalse()}
-	}
+	literal := st.newLiteral(name)
 	msgRef := ts.MkMessageRefConst("!msg_ref")
 	values := c.MkConstArray(c.StringSort(), ts.MkUnknown())
 	presence := c.MkConstArray(c.StringSort(), c.MkFalse())
 	var elems []tv
-	var invalid []*smt.Term
-	fields := map[string]bool{}
-	for _, f := range s.Fields() {
+	var fieldValues []*smt.Term
+	invalid := newOrderedTVs()
+	var fieldKeys []string
+	seenKey := map[string]bool{}
+	lastHasValue := map[string]*smt.Term{}
+	fieldOrder := map[string]*smt.Term{}
+	fieldActive := map[string]*smt.Term{}
+	for i, f := range s.Fields() {
 		fe := f.AsStructField()
-		key := MkZ3String(c, fe.Name())
-		v := st.tr.translateExpr(fe.Value(), a)
-		value := v.z3
-		fi, ok := st.tp.FieldType(name, fe.Name())
-		fieldType := fi.Type
-		if !ok {
-			fieldType = exprType(a, fe.Value())
+		fieldKey := fe.Name()
+		key := MkZ3String(c, fieldKey)
+		entry := st.translateEntry(fe, a)
+		fieldType := st.declaredFieldType(name, fieldKey).Type
+		validation := st.fv.validateStructEntry(fieldType, literal.fieldRules(fieldKey), fe, entry)
+		// Leave unset fields at Unknown so Z3 compares structs structurally without quantifiers.
+		isUnset := literal.unsetCondition(fieldKey, fieldType, validation.value, validation.isValid, entry.hasValue)
+		st.recordFieldValidity(invalid, fieldKey, validation, entry)
+		elems = append(elems, entry.valueTV)
+		// Concrete fields enforce element types statically, so only non-concrete
+		// fields can expose a truncated type constraint through struct equality.
+		if !isConcrete(fieldType) {
+			fieldValues = append(fieldValues, validation.value)
 		}
-		finalValue := value
-		hasValue := c.MkTrue()
-		if fe.IsOptional() {
-			checked := ts.WithRuntimeError(value, c.MkNot(ts.IsOptional(value)))
-			v = tv{checked, fe.Value(), v.approx}
-			ref := ts.GetOptionalRef(checked)
-			hasValue = ts.OptHasValue(ref)
-			finalValue = ts.GetOptionalValue(ref)
+		bypass := c.MkOr(c.MkNot(entry.hasValue), isUnset)
+		repeated := seenKey[fieldKey]
+		if !repeated {
+			seenKey[fieldKey] = true
+			fieldKeys = append(fieldKeys, fieldKey)
 		}
-		isUnset := c.MkFalse()
-		switch {
-		case isPrimitiveKind(fieldType.Kind()):
-			isUnset = c.MkEq(finalValue, st.defaultValue(fieldType))
-		case fieldType.Kind() == types.ListKind || fieldType.Kind() == types.MapKind:
-			isList := fieldType.Kind() == types.ListKind
-			hasKind := ts.IsMap(finalValue)
-			if isList {
-				hasKind = ts.IsList(finalValue)
-			}
-			invalid = append(invalid, c.MkAnd(hasValue, c.MkNot(hasKind)))
-			var elements *smt.Term
-			if isList {
-				elements = ts.GetSeq(ts.GetListRef(finalValue))
-			} else {
-				elements = ts.GetMapKeys(ts.GetMapRef(finalValue))
-			}
-			isEmpty := c.MkAnd(hasKind, c.MkEq(c.MkLength(elements), c.MkInt(0)))
-			isUnset = isEmpty
-			if typeEquals(fieldType, types.NewListType(types.DynType)) || typeEquals(fieldType, types.NewMapType(types.StringType, types.DynType)) {
-				v = v.withApproximation(c, st.x.recordApproximation(
-					"whether empty `list(dyn)` and `map(string, dyn)` fields are set",
-					MkAndFlattened(c, hasValue, isEmpty)))
-				isUnset = c.MkAnd(isEmpty, c.MkBoolConst("!unset_"+name+"."+fe.Name()))
-			}
-		}
-		elems = append(elems, v)
-		bypass := c.MkOr(c.MkNot(hasValue), isUnset)
-		repeated := fields[fe.Name()]
-		fields[fe.Name()] = true
 		unsetValues, unsetPresence := values, presence
 		if repeated {
 			unsetValues = c.MkStore(values, key, ts.MkUnknown())
 			unsetPresence = c.MkStore(presence, key, c.MkFalse())
 		}
-		values = c.MkITE(bypass, unsetValues, c.MkStore(values, key, finalValue))
+		values = c.MkITE(bypass, unsetValues, c.MkStore(values, key, validation.value))
 		presence = c.MkITE(bypass, unsetPresence, c.MkStore(presence, key, c.MkTrue()))
+		if prev, ok := lastHasValue[fieldKey]; ok {
+			fieldOrder[fieldKey] = c.MkITE(prev, fieldOrder[fieldKey], c.MkInt(int64(i)))
+		} else {
+			fieldOrder[fieldKey] = c.MkInt(int64(i))
+		}
+		lastHasValue[fieldKey] = entry.hasValue
+		fieldActive[fieldKey] = c.MkNot(bypass)
 	}
+	// Clear an active field when an active same-oneof field ordered later
+	// overrides it (repeated keys keep their first active position).
+	for _, fieldKey := range fieldKeys {
+		var overriddenBy []*smt.Term
+		for _, succ := range fieldKeys {
+			if succ != fieldKey && literal.sharesOneof(fieldKey, succ) {
+				overriddenBy = append(overriddenBy, c.MkAnd(fieldActive[succ], c.MkGt(fieldOrder[succ], fieldOrder[fieldKey])))
+			}
+		}
+		if len(overriddenBy) == 0 {
+			continue
+		}
+		overridden := MkOrFlattened(c, overriddenBy...)
+		key := MkZ3String(c, fieldKey)
+		values = c.MkITE(overridden, c.MkStore(values, key, ts.MkUnknown()), values)
+		presence = c.MkITE(overridden, c.MkStore(presence, key, c.MkFalse()), presence)
+	}
+	baseTaint := literal.finish()
 	st.x.addConstraint(c.MkEq(ts.GetMsgTypeName(msgRef), MkZ3String(c, name)))
 	st.x.addConstraint(c.MkEq(ts.GetMsgValues(msgRef), values))
 	st.x.addConstraint(c.MkEq(ts.GetMsgPresence(msgRef), presence))
-	res := ts.WithRuntimeError(ts.WrapMessage(msgRef), MkOrFlattened(c, invalid...))
-	return propagateStrictExpr(ts, res, e, elems)
+	msgVal := ts.WrapMessage(msgRef)
+	st.x.propagateTruncatedTypeConstraint(msgVal, fieldValues)
+	elems = append(elems, invalid.values()...)
+	return propagateStrict(ts, extractOpName(e), msgVal, e, baseTaint, elems)
 }
 
-func (st *structTranslator) translateJSONWkt(e ast.Expr, a *ast.AST) tv {
+func (st *structTranslator) newLiteral(name string) structLiteral {
+	if l, ok := st.proto.newLiteral(name); ok {
+		return l
+	}
+	return st.defModel.newLiteral(name)
+}
+
+func (st *structTranslator) declaredFieldType(message, field string) FieldInfo {
+	fi, ok := st.x.typeProvider.FieldType(message, field)
+	if !ok {
+		panic(fmt.Errorf("field %s is not declared by struct type %s; declare the verifier with the same struct type as the compiler", field, message))
+	}
+	return fi
+}
+
+// structEntry is a translated struct literal entry.
+type structEntry struct {
+	valueTV  tv
+	hasValue *smt.Term
+	value    *smt.Term
+}
+
+func (st *structTranslator) translateEntry(fe ast.StructField, a *ast.AST) structEntry {
 	c, ts := st.c, st.ts
-	s := e.AsStruct()
-	var fallback *smt.Term
-	switch s.TypeName() {
-	case valueMessage:
-		fallback = ts.MkNull()
-	case listValueMessage:
-		fallback = st.defaultValue(types.NewListType(types.DynType))
-	default:
-		fallback = st.defaultValue(types.NewMapType(types.StringType, types.DynType))
-	}
-	if len(s.Fields()) == 0 {
-		return tv{fallback, e, c.MkFalse()}
-	}
-	fe := s.Fields()[0].AsStructField()
 	v := st.tr.translateExpr(fe.Value(), a)
-	final := v.z3
-	isNullValue := s.TypeName() == valueMessage && fe.Name() == "null_value"
-	if fe.IsOptional() {
-		checked := ts.WithRuntimeError(final, c.MkNot(ts.IsOptional(final)))
-		v = tv{checked, fe.Value(), v.approx}
-		ref := ts.GetOptionalRef(checked)
-		unpacked := ts.GetOptionalValue(ref)
-		if isNullValue {
-			unpacked = ts.MkNull()
-		}
-		final = c.MkITE(ts.OptHasValue(ref), unpacked, fallback)
-	} else if isNullValue {
-		final = ts.MkNull()
+	if !fe.IsOptional() {
+		return structEntry{v, c.MkTrue(), v.z3}
 	}
-	return propagateStrictExpr(ts, final, e, []tv{v})
+	isOpt := ts.IsOptional(v.z3)
+	checked := ts.WithRuntimeError(v.z3, c.MkAnd(c.MkNot(ts.IsUnknown(v.z3)), c.MkNot(isOpt)))
+	ref := ts.GetOptionalRef(checked)
+	return structEntry{v.withZ3Expr(checked, fe.Value()), c.MkAnd(isOpt, ts.OptHasValue(ref)), ts.GetOptionalValue(ref)}
 }
 
-func (st *structTranslator) translateWrapper(e ast.Expr, a *ast.AST) tv {
+func (st *structTranslator) recordFieldValidity(invalid *orderedTVs, fieldKey string, val fieldValidation, entry structEntry) {
 	c, ts := st.c, st.ts
-	s := e.AsStruct()
-	name := s.TypeName()
-	target := wrapperTargets[name]
-	cur := st.defaultValue(target)
-	var elems []tv
-	for _, f := range s.Fields() {
-		fe := f.AsStructField()
-		v := st.tr.translateExpr(fe.Value(), a)
-		val := v.z3
-		if fe.IsOptional() {
-			checked := ts.WithRuntimeError(val, c.MkNot(ts.IsOptional(val)))
-			v = tv{checked, fe.Value(), v.approx}
-			ref := ts.GetOptionalRef(checked)
-			cur = c.MkITE(ts.OptHasValue(ref), ts.GetOptionalValue(ref), cur)
-		} else {
-			cur = val
-		}
-		elems = append(elems, v)
-	}
-	valid := st.tcg.forType(cur, target)
-	switch name {
-	case int32Wrapper:
-		iv := ts.GetInt(cur)
-		valid = c.MkAnd(valid, c.MkGe(iv, c.MkInt(math.MinInt32)), c.MkLe(iv, c.MkInt(math.MaxInt32)))
-	case uint32Wrapper:
-		uv := ts.GetUint(cur)
-		valid = c.MkAnd(valid, c.MkGe(uv, c.MkInt(0)), c.MkLe(uv, c.MkInt(maxUint32)))
-	case floatWrapper:
-		d := ts.GetDouble(cur)
-		narrowed := c.MkFPToFP(c.MkFPRoundNearestTiesToEven(), d, c.FPSortSingle())
-		widened := c.MkFPToFP(c.MkFPRoundNearestTiesToEven(), narrowed, c.FPSortDouble())
-		cur = ts.WrapDouble(widened)
-	}
-	cur = ts.WithRuntimeError(cur, c.MkNot(valid))
-	return propagateStrictExpr(ts, cur, e, elems)
+	approx := MkOrFlattened(c, entry.valueTV.approx, MkAndFlattened(c, entry.hasValue, val.isApproximate))
+	invalid.put(fieldKey, tv{
+		z3:         ts.WithRuntimeError(ts.MkNull(), MkAndFlattened(c, entry.hasValue, c.MkNot(val.isValid))),
+		approx:     approx,
+		unverified: MkAndFlattened(c, entry.hasValue, val.mayHaveUnverifiedEntry),
+	})
 }
 
-func (st *structTranslator) translateTimeWkt(e ast.Expr, a *ast.AST, minNanos int64, factory func(seconds, nanos, total *smt.Term) *smt.Term) tv {
-	c, ts := st.c, st.ts
-	s := e.AsStruct()
-	var elems []tv
-	secondsVal := st.resolveField(s, "seconds", ts.MkInt(0), a, &elems)
-	nanosVal := st.resolveField(s, "nanos", ts.MkInt(0), a, &elems)
-	seconds, nanos := ts.GetInt(secondsVal), ts.GetInt(nanosVal)
-	total := c.MkAdd(c.MkMul(seconds, c.MkInt(NanosPerSecond)), nanos)
-	typeError := c.MkOr(c.MkNot(ts.IsInt(secondsVal)), c.MkNot(ts.IsInt(nanosVal)))
-	nanosOutOfRange := c.MkOr(c.MkLt(nanos, c.MkInt(minNanos)), c.MkGe(nanos, c.MkInt(NanosPerSecond)))
-	res := ts.WithRuntimeError(factory(seconds, nanos, total), typeError, nanosOutOfRange)
-	return propagateStrictExpr(ts, res, e, elems)
+// orderedTVs is a map of translated values that iterates in first-insertion order.
+type orderedTVs struct {
+	keys []string
+	m    map[string]tv
 }
 
-func (st *structTranslator) resolveField(s ast.StructExpr, field string, def *smt.Term, a *ast.AST, elems *[]tv) *smt.Term {
-	c, ts := st.c, st.ts
-	var last ast.StructField
-	for _, f := range s.Fields() {
-		if f.AsStructField().Name() == field {
-			last = f.AsStructField()
-		}
+func newOrderedTVs() *orderedTVs { return &orderedTVs{m: map[string]tv{}} }
+
+func (o *orderedTVs) put(k string, v tv) {
+	if _, ok := o.m[k]; !ok {
+		o.keys = append(o.keys, k)
 	}
-	if last == nil {
-		return def
-	}
-	v := st.tr.translateExpr(last.Value(), a)
-	val := v.z3
-	if last.IsOptional() {
-		checked := ts.WithRuntimeError(val, c.MkNot(ts.IsOptional(val)))
-		v = tv{checked, last.Value(), v.approx}
-		ref := ts.GetOptionalRef(checked)
-		val = c.MkITE(ts.OptHasValue(ref), ts.GetOptionalValue(ref), def)
-	}
-	*elems = append(*elems, v)
-	return val
+	o.m[k] = v
 }
 
-// defaultValue is the value of an unset field of type t.
-func (st *structTranslator) defaultValue(t *types.Type) *smt.Term {
-	c, ts := st.c, st.ts
-	switch {
-	case isNullable(t):
-		return ts.MkNull()
-	case isOptionalType(t):
-		return ts.MkOptionalNone()
-	case t.Kind() == types.IntKind:
-		return ts.MkInt(0)
-	case isExactly(t, types.BoolType):
-		return ts.WrapBool(c.MkFalse())
-	case isExactly(t, types.StringType):
-		return ts.MkString("")
-	case isExactly(t, types.BytesType):
-		return ts.MkBytes("")
-	case isExactly(t, types.DoubleType):
-		return ts.MkDouble(0.0)
-	case isExactly(t, types.UintType):
-		return ts.MkUint64(0)
-	case isExactly(t, types.TimestampType):
-		return ts.WrapTimestamp(c.MkInt(0))
-	case isExactly(t, types.DurationType):
-		return ts.WrapDuration(c.MkInt(0))
-	case t.Kind() == types.DynKind:
-		return ts.MkNull()
-	case t.Kind() == types.AnyKind:
-		return ts.MkError()
-	case t.Kind() == types.ListKind:
-		if st.emptyList == nil {
-			st.emptyList = ts.MkListRefConst("!empty_list")
-			st.x.addConstraint(c.MkEq(ts.GetSeq(st.emptyList), c.MkEmptySeq(c.SeqSort(ts.celValueSort))))
-		}
-		return ts.WrapList(st.emptyList)
-	case t.Kind() == types.MapKind:
-		if st.emptyMap == nil {
-			st.emptyMap = ts.MkMapRefConst("!empty_map")
-			st.x.addConstraint(c.MkEq(ts.GetMapPresence(st.emptyMap), c.MkConstArray(ts.celValueSort, c.MkFalse())))
-			st.x.addConstraint(c.MkEq(ts.GetMapValues(st.emptyMap), c.MkConstArray(ts.celValueSort, ts.MkUnknown())))
-			st.x.addConstraint(c.MkEq(ts.GetMapKeys(st.emptyMap), c.MkEmptySeq(c.SeqSort(ts.celValueSort))))
-		}
-		return ts.WrapMap(st.emptyMap)
-	case t.Kind() == types.StructKind:
-		name := t.TypeName()
-		ref, ok := st.emptyMsg[name]
-		if !ok {
-			ref = ts.MkMessageRefConst("!empty_msg_ref_" + name)
-			st.x.addConstraint(c.MkEq(ts.GetMsgPresence(ref), c.MkConstArray(c.StringSort(), c.MkFalse())))
-			st.x.addConstraint(c.MkEq(ts.GetMsgValues(ref), c.MkConstArray(c.StringSort(), ts.MkUnknown())))
-			st.x.addConstraint(c.MkEq(ts.GetMsgTypeName(ref), MkZ3String(c, name)))
-			st.emptyMsg[name] = ref
-		}
-		return ts.WrapMessage(ref)
+func (o *orderedTVs) values() []tv {
+	out := make([]tv, len(o.keys))
+	for i, k := range o.keys {
+		out[i] = o.m[k]
 	}
-	return ts.MkUnknown()
-}
-
-type fieldAccess struct{ presence, value *smt.Term }
-
-func (st *structTranslator) mapAccess(operand *smt.Term, field string, guard *smt.Term) fieldAccess {
-	c, ts := st.c, st.ts
-	ref := ts.GetMapRef(operand)
-	key := ts.MkString(field)
-	presence := c.MkSelect(ts.GetMapPresence(ref), key)
-	value := c.MkSelect(ts.GetMapValues(ref), key)
-	st.x.constrainValidValue(MkAndFlattened(c, guard, presence), value)
-	return fieldAccess{presence, value}
-}
-
-func (st *structTranslator) msgAccess(operand *smt.Term, field string, guard *smt.Term) fieldAccess {
-	c, ts := st.c, st.ts
-	ref := ts.GetMessageRef(operand)
-	key := MkZ3String(c, field)
-	presence := c.MkSelect(ts.GetMsgPresence(ref), key)
-	value := c.MkSelect(ts.GetMsgValues(ref), key)
-	st.x.constrainValidValue(MkAndFlattened(c, guard, presence), value)
-	return fieldAccess{presence, value}
-}
-
-func (st *structTranslator) translateSelect(e ast.Expr, a *ast.AST) tv {
-	c, ts := st.c, st.ts
-	sel := e.AsSelect()
-	operandTV := st.tr.translateExpr(sel.Operand(), a)
-	operand := operandTV.z3
-	field := sel.FieldName()
-	operandType := exprType(a, sel.Operand())
-	var presenceResult, valueResult *smt.Term
-	unmodeledMessage := c.MkFalse()
-	presenceError := c.MkFalse()
-	switch {
-	case operandType.Kind() == types.MapKind:
-		acc := st.mapAccess(operand, field, c.MkTrue())
-		presenceResult = acc.presence
-		valueResult = c.MkITE(acc.presence, acc.value, ts.MkError())
-	case operandType.Kind() == types.StructKind:
-		acc := st.msgAccess(operand, field, c.MkTrue())
-		presenceResult = acc.presence
-		valueResult = c.MkITE(acc.presence, acc.value, st.defaultValue(exprType(a, e)))
-	default:
-		isMap, isMsg := ts.IsMap(operand), ts.IsMessage(operand)
-		mapAcc := st.mapAccess(operand, field, isMap)
-		msgAcc := st.msgAccess(operand, field, isMsg)
-		presenceResult = NewSwitch(c).Case(isMsg, msgAcc.presence).Case(isMap, mapAcc.presence).Build(c.MkFalse())
-		typeName := ts.GetMsgTypeName(ts.GetMessageRef(operand))
-		msgRead := NewSwitch(c)
-		var modeled, undeclared []*smt.Term
-		for _, tn := range st.tp.StructTypeNames() {
-			if isWellKnownType(tn) {
-				continue
-			}
-			isType := c.MkEq(typeName, MkZ3String(c, tn))
-			modeled = append(modeled, isType)
-			fi, declared := st.tp.FieldType(tn, field)
-			if !declared {
-				undeclared = append(undeclared, isType)
-				msgRead.Case(isType, ts.MkError())
-				continue
-			}
-			if sel.IsTestOnly() {
-				continue
-			}
-			// cel-java's enum types aren't int, so they get no constraint, but read as 0 when unset.
-			tc := c.MkTrue()
-			if !fi.IsEnum {
-				tc = st.tcg.forType(msgAcc.value, fi.Type)
-			}
-			st.x.addConstraint(c.MkImplies(c.MkAnd(isMsg, isType, msgAcc.presence), tc))
-			def := ts.MkInt(0)
-			if !fi.IsEnum {
-				def = st.defaultValue(fi.Type)
-			}
-			msgRead.Case(isType, c.MkITE(msgAcc.presence, msgAcc.value, def))
-		}
-		unmodeledMessage = st.x.recordApproximation("messages of types the type provider doesn't declare",
-			c.MkAnd(isMsg, c.MkNot(MkOrFlattened(c, modeled...))))
-		mapRead := c.MkITE(mapAcc.presence, mapAcc.value, ts.MkError())
-		presenceError = c.MkOr(c.MkAnd(isMsg, MkOrFlattened(c, undeclared...)), c.MkNot(c.MkOr(isMap, isMsg)))
-		valueResult = NewSwitch(c).
-			Case(isMsg, msgRead.Build(c.MkITE(msgAcc.presence, msgAcc.value, ts.MkUnknown()))).
-			Case(isMap, mapRead).
-			Build(ts.MkError())
-	}
-	access := valueResult
-	if sel.IsTestOnly() {
-		access = ts.WithRuntimeError(ts.WrapBool(presenceResult), presenceError)
-	}
-	st.x.addConstraint(st.tcg.createTypeConstraint(access, e, a))
-	res := propagateStrictExpr(ts, access, e, []tv{operandTV})
-	if operandType.Kind() == types.StructKind {
-		return res
-	}
-	return res.withApproximation(c, MkOrFlattened(c, st.x.isTruncatedMap(operand), unmodeledMessage))
+	return out
 }

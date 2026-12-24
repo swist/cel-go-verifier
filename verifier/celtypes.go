@@ -11,6 +11,8 @@ const (
 	optionalTypeName = "optional_type"
 
 	valueMessage     = "google.protobuf.Value"
+	emptyMessage     = "google.protobuf.Empty"
+	fieldMaskMessage = "google.protobuf.FieldMask"
 	listValueMessage = "google.protobuf.ListValue"
 	structMessage    = "google.protobuf.Struct"
 	anyMessage       = "google.protobuf.Any"
@@ -94,7 +96,7 @@ func typeEquals(a, b *types.Type) bool {
 	if a == nil || b == nil {
 		return a == b
 	}
-	if a.Kind() != b.Kind() || isNullable(a) != isNullable(b) || a.TypeName() != b.TypeName() {
+	if a.Kind() != b.Kind() || isNullable(a) != isNullable(b) || a.TypeName() != b.TypeName() || enumTypes[a] != enumTypes[b] {
 		return false
 	}
 	pa, pb := a.Parameters(), b.Parameters()
@@ -121,9 +123,13 @@ func isStaticallyKnown(t *types.Type) bool {
 	return !isDynKind(k) && k != types.TypeParamKind
 }
 
-// isConcrete reports whether t and, recursively, its type parameters are statically known.
+// isConcrete reports whether t and, recursively, its type parameters are
+// statically known non-structs. A type value holds no value of its parameter.
 func isConcrete(t *types.Type) bool {
-	if !isStaticallyKnown(t) {
+	if t.Kind() == types.TypeKind {
+		return true
+	}
+	if !isStaticallyKnown(t) || t.Kind() == types.StructKind {
 		return false
 	}
 	for _, p := range t.Parameters() {
@@ -143,7 +149,7 @@ func hasConcreteElements(t *types.Type) bool {
 func hasStructuralEquality(t *types.Type) bool {
 	switch t.Kind() {
 	case types.BoolKind, types.IntKind, types.UintKind, types.StringKind, types.BytesKind,
-		types.TimestampKind, types.DurationKind:
+		types.TimestampKind, types.DurationKind, types.TypeKind:
 		return true
 	case types.ListKind, types.MapKind:
 		for _, p := range t.Parameters() {

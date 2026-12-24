@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"math/big"
+	"regexp"
 	"strings"
 	"time"
 	"unicode"
@@ -123,6 +124,15 @@ func (g *counterexampleGenerator) extractValue(t *smt.Term) cxValue {
 		return extractString(args[0], false)
 	case ts.bytesCons:
 		return extractString(args[0], true)
+	case ts.typeCons:
+		runes := stringRunes(args[0])
+		name := string(runes)
+		for _, part := range strings.Split(name, ".") {
+			if !legalIdentifier.MatchString(part) {
+				return inexactValue("<type " + quoteCEL(runes, false) + ">")
+			}
+		}
+		return inexactValue(name)
 	case ts.timestampCons:
 		nanos := args[0].Int
 		adj := new(big.Int).Mod(nanos, nanosPerSecondBig)
@@ -301,6 +311,7 @@ func (g *counterexampleGenerator) extractMap(mref *smt.Term) cxValue {
 	vals := map[ref.Val]ref.Val{}
 	var shown []string
 	seen := map[*smt.Term]bool{}
+	runtimeKeys := map[any]bool{}
 	keySet := c.MkConstArray(ts.celValueSort, c.MkFalse())
 	for i := int64(0); i < limit; i++ {
 		key := g.eval(c.MkNth(ts.GetMapKeys(mref), c.MkInt(i)))
@@ -315,7 +326,8 @@ func (g *counterexampleGenerator) extractMap(mref *smt.Term) cxValue {
 		seen[key] = true
 		k := g.extract(key)
 		v := g.extract(g.eval(c.MkSelect(ts.GetMapValues(mref), key)))
-		if k.exact && v.exact {
+		if nk, ok := normalizeMapKey(k); ok && v.exact && !runtimeKeys[nk] {
+			runtimeKeys[nk] = true
 			vals[k.val] = v.val
 		} else {
 			exact = false
@@ -372,4 +384,28 @@ func (g *counterexampleGenerator) extractMessage(ref *smt.Term) cxValue {
 		}
 	}
 	return inexactValue(typeName + "{" + strings.Join(entries, ", ") + "}")
+}
+
+var legalIdentifier = regexp.MustCompile(`^[A-Za-z_][A-Za-z_0-9]*$`)
+
+// normalizeMapKey returns a comparable form of an exact map key that makes an
+// int and a uint of the same value, which are the same CEL map key, equal.
+func normalizeMapKey(k cxValue) (any, bool) {
+	if !k.exact {
+		return nil, false
+	}
+	switch v := k.val.(type) {
+	case types.Int:
+		if v >= 0 {
+			return uint64(v), true
+		}
+		return int64(v), true
+	case types.Uint:
+		return uint64(v), true
+	case types.Bool:
+		return bool(v), true
+	case types.String:
+		return "s:" + string(v), true
+	}
+	return nil, false
 }

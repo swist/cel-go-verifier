@@ -99,7 +99,7 @@ func (r *run) verifier(env *cel.Env, opts ...verifier.Option) *policyverifier.Ve
 func (r *run) check(name string) {
 	t := r.t
 	t.Helper()
-	diff, found, err := goldentest.Compare(goldenDir, "CelPolicyVerifierImplTest."+name, r.rec.String())
+	diff, found, _, err := goldentest.Compare(goldenDir, "CelPolicyVerifierImplTest."+name, r.rec.String())
 	switch {
 	case err != nil:
 		t.Fatal(err)

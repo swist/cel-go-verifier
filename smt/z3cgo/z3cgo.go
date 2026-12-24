@@ -15,6 +15,7 @@ import "C"
 import (
 	"fmt"
 	"math"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -52,6 +53,15 @@ type zctx struct {
 
 // Observe implements the smt.Context observer hook.
 func (b *Backend) Observe(c *smt.Context) smt.Observer {
+	// Debugging aid: Z3_LOG names a file to log every Z3 API call to, to
+	// compare term creation order with cel-java's (javaref's z3log.test).
+	logOnce.Do(func() {
+		if f := os.Getenv("Z3_LOG"); f != "" {
+			cf := C.CString(f)
+			C.Z3_open_log(cf)
+			C.free(unsafe.Pointer(cf))
+		}
+	})
 	cfg := C.Z3_mk_config()
 	k, v := C.CString("model"), C.CString("true")
 	C.Z3_set_param_value(cfg, k, v)
@@ -636,3 +646,5 @@ func (m *model) Eval(t *smt.Term, completion bool) (*smt.Term, error) {
 	defer C.Z3_dec_ref(s.zc.z, out)
 	return s.zc.fromZ3(out)
 }
+
+var logOnce sync.Once

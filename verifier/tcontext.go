@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"cel.dev/cel-go/common/ast"
 	"cel.dev/cel-go/common/types"
 
 	"github.com/swist/cel-go-verifier/smt"
@@ -24,15 +25,65 @@ type translationContext struct {
 	approxTerms      map[string][]*smt.Term
 	symbolTable      map[string]tv
 	localScope       map[string]tv
+	typeProvider     TypeProvider
+
+	anyTruncatedTypeConstraint         *smt.Term
+	hasObservedTruncatedTypeConstraint bool
+	hasTruncatedFieldRule              bool
+	pendingFieldRulePropagations       []*smt.Term
 }
 
-func newTranslationContext(c *smt.Context, ts *TypeSystem, unrollLimit int) *translationContext {
+func newTranslationContext(c *smt.Context, ts *TypeSystem, unrollLimit int, tp TypeProvider) *translationContext {
 	return &translationContext{
 		c: c, ts: ts, tcg: &typeConstraintGenerator{c: c, ts: ts, unrollLimit: unrollLimit},
 		unrollLimit: unrollLimit, constraintSet: map[*smt.Term]bool{},
 		inputVarTypes: map[*smt.Term]*types.Type{}, approxTerms: map[string][]*smt.Term{},
-		symbolTable: map[string]tv{}, localScope: map[string]tv{},
+		symbolTable: map[string]tv{}, localScope: map[string]tv{}, typeProvider: tp,
+		anyTruncatedTypeConstraint: c.MkBoolConst("!any_truncated_type_constraint"),
 	}
+}
+
+// anyTruncatedTypeConstraintTerm is a constant that holds when any type
+// constraint was truncated at the unroll limit.
+func (x *translationContext) anyTruncatedTypeConstraintTerm() *smt.Term {
+	x.hasObservedTruncatedTypeConstraint = true
+	return x.anyTruncatedTypeConstraint
+}
+
+func (x *translationContext) recordTruncatedFieldRule(cond, container *smt.Term) {
+	x.hasTruncatedFieldRule = true
+	x.addConstraint(x.c.MkImplies(cond, x.ts.hasTruncatedFieldRule(container)))
+}
+
+func (x *translationContext) truncatedFieldRulePropagations() []*smt.Term {
+	if !x.hasTruncatedFieldRule {
+		return nil
+	}
+	return append([]*smt.Term(nil), x.pendingFieldRulePropagations...)
+}
+
+// propagateTruncatedTypeConstraint marks container as having a truncated type
+// constraint or field rule if any of elements does, unless it's an error or
+// unknown: those are shared terms that hold no elements.
+func (x *translationContext) propagateTruncatedTypeConstraint(container *smt.Term, elements []*smt.Term) {
+	c, ts := x.c, x.ts
+	isErrOrUnk := ts.IsErrorOrUnknown(container)
+	hasTruncated := c.MkOr(isErrOrUnk, ts.hasTruncatedTypeConstraint(container))
+	hasTruncatedRule := c.MkOr(isErrOrUnk, ts.hasTruncatedFieldRule(container))
+	for _, e := range elements {
+		x.addConstraint(c.MkImplies(ts.hasTruncatedTypeConstraint(e), hasTruncated))
+		x.pendingFieldRulePropagations = append(x.pendingFieldRulePropagations,
+			c.MkImplies(ts.hasTruncatedFieldRule(e), hasTruncatedRule))
+	}
+}
+
+// mkOptionalOf returns an optional holding value.
+func (x *translationContext) mkOptionalOf(value *smt.Term) *smt.Term {
+	ts := x.ts
+	ref := x.c.MkApp(ts.OptionalOfRefFunc(), value)
+	x.addConstraint(x.c.MkEq(ts.GetOptionalValue(ref), value))
+	x.addConstraint(ts.OptHasValue(ref))
+	return ts.MkOptionalOf(ref)
 }
 
 func (x *translationContext) addConstraint(t *smt.Term) {
@@ -44,7 +95,7 @@ func (x *translationContext) addConstraint(t *smt.Term) {
 
 // constrainValidValue constrains value to be a CEL value whenever guard holds.
 func (x *translationContext) constrainValidValue(guard, value *smt.Term) {
-	x.addConstraint(x.c.MkImplies(guard, x.ts.IsValidValue(value)))
+	x.addConstraint(x.c.MkImplies(guard, x.ts.IsValidValue(value, guard)))
 }
 
 func (x *translationContext) addInputVariable(v *smt.Term, t *types.Type) {
@@ -62,6 +113,14 @@ func (x *translationContext) guaranteedType(v *smt.Term) *types.Type {
 	return types.DynType
 }
 
+// guaranteedTypeOf is a constant's type, an input variable's declared type, or dyn.
+func (x *translationContext) guaranteedTypeOf(v tv, a *ast.AST) *types.Type {
+	if v.isLiteral(ast.LiteralKind) {
+		return v.staticType(a)
+	}
+	return x.guaranteedType(v.z3)
+}
+
 // isTruncatedMap holds for maps with more keys than the unroll limit.
 func (x *translationContext) isTruncatedMap(v *smt.Term) *smt.Term {
 	c, ts := x.c, x.ts
@@ -73,11 +132,14 @@ func (x *translationContext) isTruncatedMap(v *smt.Term) *smt.Term {
 // recordApproximation records description as a reason results are
 // approximate where cond holds, and returns the term to use for cond.
 func (x *translationContext) recordApproximation(description string, cond *smt.Term) *smt.Term {
-	term := cond
-	if cond.IsTrue() {
-		term = x.c.MkFreshConst("!approx", x.c.BoolSort())
-		x.addConstraint(term)
+	if cond.IsFalse() {
+		return cond
 	}
+	// Bind every condition to a fresh constant so terms never alias
+	// subexpressions or get flipped under negation when checking individual
+	// approximation sources.
+	term := x.c.MkFreshConst("!approx", x.c.BoolSort())
+	x.addConstraint(x.c.MkEq(term, cond))
 	if _, ok := x.approxTerms[description]; !ok {
 		x.approxDescs = append(x.approxDescs, description)
 	}
@@ -131,18 +193,19 @@ func (x *translationContext) hasUnmodeledResult() *smt.Term {
 	return MkOrFlattened(x.c, x.unmodeledResults...)
 }
 
-func (x *translationContext) bindSymbol(name string, v tv) { x.localScope[name] = v }
+func (x *translationContext) bindSymbol(name string, v tv) { x.symbolTable[name] = v }
 
 func (x *translationContext) lookupSymbol(name string) (tv, bool) {
-	v, ok := x.localScope[name]
+	if v, ok := x.localScope[name]; ok {
+		return v, true
+	}
+	v, ok := x.symbolTable[strings.TrimPrefix(name, ".")]
 	return v, ok
 }
 
 func (x *translationContext) computeSymbolIfAbsent(raw string, f func(string) tv) tv {
-	if !strings.HasPrefix(raw, ".") {
-		if v, ok := x.localScope[raw]; ok {
-			return v
-		}
+	if v, ok := x.localScope[raw]; ok {
+		return v
 	}
 	name := strings.TrimPrefix(raw, ".")
 	if v, ok := x.symbolTable[name]; ok {

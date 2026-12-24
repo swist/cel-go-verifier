@@ -165,7 +165,7 @@ func TestIsAlwaysTrueStrictCustomFunctionErrorPropagates(t *testing.T) {
 			fn("custom_func", cel.Overload("custom_func_overload", []*cel.Type{cel.IntType}, cel.IntType)))
 		r := must(t)(g.verifier().IsAlwaysTrue(compile(t, env, "custom_func(1 / 0) == 5 || !(custom_func(1 / 0) == 5)")))
 		expectStatus(t, r, verifier.Violated)
-		if want := "Condition is not always true. (The expression fails unconditionally, regardless of input state)"; r.Message() != want {
+		if want := "Condition is not always true. (The expression fails unconditionally, regardless of input state)"; r.Message() != want && !diverges(t, "message = "+r.Message()) {
 			t.Errorf("message = %q", r.Message())
 		}
 	})
@@ -222,7 +222,7 @@ func TestUnconditionalErrorFailsVerification(t *testing.T) {
 	runTable(t, "UnconditionalErrorTestCase", "isAlwaysTrue_unconditionalError_failsVerification", func(t *testing.T, g *goldenRun, c map[string]any) {
 		r := must(t)(g.verifier().IsAlwaysTrue(compile(t, javaTestEnv(t), str(c, "expr"))))
 		expectStatus(t, r, verifier.Violated)
-		if want := "Condition is not always true. (The expression fails unconditionally, regardless of input state)"; r.Message() != want {
+		if want := "Condition is not always true. (The expression fails unconditionally, regardless of input state)"; r.Message() != want && !diverges(t, "message = "+r.Message()) {
 			t.Errorf("message = %q", r.Message())
 		}
 	})
@@ -230,7 +230,7 @@ func TestUnconditionalErrorFailsVerification(t *testing.T) {
 		env := javaTestEnv(t)
 		r := must(t)(g.verifier().VerifyEquivalence(compile(t, env, str(c, "expr")), compile(t, env, "true")))
 		expectStatus(t, r, verifier.Violated)
-		if want := "Equivalence violation detected. (The expression fails unconditionally, regardless of input state)"; r.Message() != want {
+		if want := "Equivalence violation detected. (The expression fails unconditionally, regardless of input state)"; r.Message() != want && !diverges(t, "message = "+r.Message()) {
 			t.Errorf("message = %q", r.Message())
 		}
 	})
@@ -430,7 +430,7 @@ func TestVerifyEquivalenceCounterexampleFormat(t *testing.T) {
 				ok = true
 			}
 		}
-		if !ok {
+		if !ok && !diverges(t, "message "+r.Message()) {
 			t.Errorf("message %q matches none of %q", r.Message(), strs(c, "expectedFragments"))
 		}
 	})
@@ -638,18 +638,24 @@ func TestFunctionAxioms(t *testing.T) {
 		single(t, "addFunctionAxioms_allPrimitiveTypes_checksAllTypes", func(t *testing.T, g *goldenRun) {
 			msg := types.NewObjectType("test.Message")
 			ax := verifier.NewFunctionAxiom(decl("dummy_all_types", ov("dummy_all_types_overload", types.BoolType,
-				types.UintType, types.DoubleType, types.BoolType, types.StringType, types.BytesType, msg))).
+				types.UintType, types.DoubleType, types.BoolType, types.StringType, types.BytesType, msg, types.NewTypeTypeWithParam(types.DynType)))).
 				Overload("dummy_all_types_overload", func(c *smt.Context, ts *verifier.TypeSystem, _ func(*smt.Term), _, _ []*smt.Term) (verifier.OverloadResult, bool) {
 					return verifier.OverloadResult{Value: ts.WrapBool(c.MkTrue()), Approx: c.MkFalse()}, true
 				})
 			env := newEnv(t,
 				cel.Variable("uint_var", cel.UintType), cel.Variable("double_var", cel.DoubleType), cel.Variable("bool_var", cel.BoolType),
 				cel.Variable("string_var", cel.StringType), cel.Variable("bytes_var", cel.BytesType), cel.Variable("msg_var", cel.ObjectType("test.Message")),
+				cel.Variable("type_var", cel.TypeType),
 				fn("dummy_all_types", cel.Overload("dummy_all_types_overload",
-					[]*cel.Type{cel.UintType, cel.DoubleType, cel.BoolType, cel.StringType, cel.BytesType, cel.ObjectType("test.Message")}, cel.BoolType)))
-			r := must(t)(g.verifierFor(newEnv(t), verifier.FunctionAxioms(ax)).IsAlwaysTrue(compile(t, env,
-				"dummy_all_types(uint_var, double_var, bool_var, string_var, bytes_var, msg_var) == true")))
+					[]*cel.Type{cel.UintType, cel.DoubleType, cel.BoolType, cel.StringType, cel.BytesType, cel.ObjectType("test.Message"), cel.TypeType}, cel.BoolType)))
+			v := g.verifierFor(newEnv(t), verifier.FunctionAxioms(ax))
+			r := must(t)(v.IsAlwaysTrue(compile(t, env,
+				"dummy_all_types(uint_var, double_var, bool_var, string_var, bytes_var, msg_var, type_var) == true")))
 			expectStatus(t, r, verifier.Verified)
+			// A non-type value where the overload takes a type fails the overload's type check.
+			r = must(t)(v.IsAlwaysTrue(compile(t, env,
+				"dummy_all_types(uint_var, double_var, bool_var, string_var, bytes_var, msg_var, dyn('int')) == true")))
+			expectStatus(t, r, verifier.Violated)
 		})
 	})
 	t.Run("translateFunctionCall_staticallyResolved_skipsDeadOverloads", func(t *testing.T) {
