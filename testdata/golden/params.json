@@ -1,0 +1,2559 @@
+{
+ "customStructDynFieldContainerLiteral_returnsInconclusive": [
+  {
+   "args": {
+    "value": "has(custom.Msg{dyn_f: {1: 'a'}}.dyn_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.customStructDynFieldContainerLiteral_returnsInconclusive[has_custom.Msg_dyn_f___1___a___.dyn_f_]",
+   "name": "has(custom.Msg{dyn_f: {1: 'a'}}.dyn_f)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{dyn_f: [int]}.dyn_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.customStructDynFieldContainerLiteral_returnsInconclusive[has_custom.Msg_dyn_f__[int]_.dyn_f_]",
+   "name": "has(custom.Msg{dyn_f: [int]}.dyn_f)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{dyn_f: [TestAllTypes{}]}.dyn_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.customStructDynFieldContainerLiteral_returnsInconclusive[has_custom.Msg_dyn_f__[TestAllTypes__]_.dyn_f_]",
+   "name": "has(custom.Msg{dyn_f: [TestAllTypes{}]}.dyn_f)"
+  }
+ ],
+ "generate_typeValue_displaysNameOrQuotesIt": [
+  {
+   "args": {
+    "expectedDisplay": "int",
+    "name": "int"
+   },
+   "golden": "CelVerifierZ3ImplTest.generate_typeValue_displaysNameOrQuotesIt[_name___int_,_expectedDisplay___int__]",
+   "name": "1.{name: 'int', expectedDisplay: 'int'}"
+  },
+  {
+   "args": {
+    "expectedDisplay": "google.protobuf.Timestamp",
+    "name": "google.protobuf.Timestamp"
+   },
+   "golden": "CelVerifierZ3ImplTest.generate_typeValue_displaysNameOrQuotesIt[_name___google.protobuf.Timestamp_,_expectedDisplay___google.protobuf.Timestamp__]",
+   "name": "2.{name: 'google.protobuf.Timestamp', expectedDisplay: 'google.protobuf.Timestamp'}"
+  },
+  {
+   "args": {
+    "expectedDisplay": "<type \"\">",
+    "name": ""
+   },
+   "golden": "CelVerifierZ3ImplTest.generate_typeValue_displaysNameOrQuotesIt[_name____,_expectedDisplay____type______]",
+   "name": "3.{name: '', expectedDisplay: '<type \"\">'}"
+  },
+  {
+   "args": {
+    "expectedDisplay": "<type \"a b\">",
+    "name": "a b"
+   },
+   "golden": "CelVerifierZ3ImplTest.generate_typeValue_displaysNameOrQuotesIt[_name___a_b_,_expectedDisplay____type__a_b____]",
+   "name": "4.{name: 'a b', expectedDisplay: '<type \"a b\">'}"
+  }
+ ],
+ "isAlwaysTrue_anyLiteral_returnsInconclusive": [
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value'} == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_anyLiteral_returnsInconclusive[google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value___==_0]",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value'} == 0"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/does.not.Exist'} != optional.of(1)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_anyLiteral_returnsInconclusive[google.protobuf.Any_type_url___type.googleapis.com_does.not.Exist____=_optional.of_1_]",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/does.not.Exist'} != optional.of(1)"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: google.protobuf.Any{type_url: 'type.googleapis.com/cel.expr.conformance.proto3.TestAllTypes'}}.single_value == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_anyLiteral_returnsInconclusive[TestAllTypes_single_value__google.protobuf.Any_type_url___type.googleapis.com_cel.expr.conform_e4568837",
+   "name": "TestAllTypes{single_value: google.protobuf.Any{type_url: 'type.googleapis.com/cel.expr.conformance.proto3.TestAllTypes'}}.single_value == 0"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08'} == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_anyLiteral_returnsInconclusive[google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value_,_value__b__x08___==_0]",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08'} == 0"
+  },
+  {
+   "args": {
+    "value": "by == b'' || google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: by} == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_anyLiteral_returnsInconclusive[by_==_b______google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value_,_value__by__==_0]",
+   "name": "by == b'' || google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: by} == 0"
+  }
+ ],
+ "isAlwaysTrue_blockIndexLiteralPastUnrollLimit_verified": [
+  {
+   "args": {
+    "value": "[1, 2, 3, 4, 5, 6].all(x, x > 0) && [1, 2, 3, 4, 5, 6].exists(x, x == 6)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_blockIndexLiteralPastUnrollLimit_verified[[1,_2,_3,_4,_5,_6].all_x,_x___0_____[1,_2,_3,_4,_5,_6].exists_x,_x_==_6_]",
+   "name": "[1, 2, 3, 4, 5, 6].all(x, x > 0) && [1, 2, 3, 4, 5, 6].exists(x, x == 6)"
+  },
+  {
+   "args": {
+    "value": "{1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}.all(k, k > 0) && {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}.exists(k, k == 6)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_blockIndexLiteralPastUnrollLimit_verified[_1__0,_2__0,_3__0,_4__0,_5__0,_6__0_.all_k,_k___0______1__0,_2__0,_3__0,_4__0,_5__0,_6__0_.exists_k,_k_==_6_]",
+   "name": "{1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}.all(k, k > 0) && {1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0}.exists(k, k == 6)"
+  }
+ ],
+ "isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive": [
+  {
+   "args": {
+    "value": "size(dyn_list) == 1 ? (TestAllTypes{repeated_timestamp: dyn_list} == TestAllTypes{} || TestAllTypes{repeated_timestamp: dyn_list} != TestAllTypes{}) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[1.size_dyn_list__==_1____TestAllTypes_repeated_timestamp__dyn_list__==_TestA_90f12388",
+   "name": "size(dyn_list) == 1 ? (TestAllTypes{repeated_timestamp: dyn_list} == TestAllTypes{} || TestAllTypes{repeated_timestamp: dyn_list} != TestAllTypes{}) : true"
+  },
+  {
+   "args": {
+    "value": "size(dyn_map) == 1 ? has(TestAllTypes{repeated_struct: [dyn_map]}.repeated_struct) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[2.size_dyn_map__==_1___has_TestAllTypes_repeated_struct__[dyn_map]_.repeated_struct____true]",
+   "name": "size(dyn_map) == 1 ? has(TestAllTypes{repeated_struct: [dyn_map]}.repeated_struct) : true"
+  },
+  {
+   "args": {
+    "value": "size(dyn_map) == 1 ? has(TestAllTypes{map_string_struct: {'k': dyn_map}}.map_string_struct) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[3.size_dyn_map__==_1___has_TestAllTypes_map_string_struct____k___dyn_map__.map_string_struct____true]",
+   "name": "size(dyn_map) == 1 ? has(TestAllTypes{map_string_struct: {'k': dyn_map}}.map_string_struct) : true"
+  },
+  {
+   "args": {
+    "value": "size(dyn_int_map) == 1 ? has(TestAllTypes{map_string_int64: dyn_int_map}.map_string_int64) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[4.size_dyn_int_map__==_1___has_TestAllTypes_map_string_int64__dyn_int_map_.map_string_int64____true]",
+   "name": "size(dyn_int_map) == 1 ? has(TestAllTypes{map_string_int64: dyn_int_map}.map_string_int64) : true"
+  },
+  {
+   "args": {
+    "value": "size(string_dyn_map) == 1 ? has(TestAllTypes{map_string_int64: string_dyn_map}.map_string_int64) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[5.size_string_dyn_map__==_1___has_TestAllTypes_map_string_int64__string_dyn_map_.map_string_int64____true]",
+   "name": "size(string_dyn_map) == 1 ? has(TestAllTypes{map_string_int64: string_dyn_map}.map_string_int64) : true"
+  },
+  {
+   "args": {
+    "value": "size(dyn_map) == 1 ? size(google.protobuf.Struct{fields: dyn_map}) == 1 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[6.size_dyn_map__==_1___size_google.protobuf.Struct_fields__dyn_map___==_1___true]",
+   "name": "size(dyn_map) == 1 ? size(google.protobuf.Struct{fields: dyn_map}) == 1 : true"
+  },
+  {
+   "args": {
+    "value": "size(int_list) == 1 ? has(TestAllTypes{repeated_nested_enum: int_list}.repeated_nested_enum) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[7.size_int_list__==_1___has_TestAllTypes_repeated_nested_enum__int_list_.repeated_nested_enum____true]",
+   "name": "size(int_list) == 1 ? has(TestAllTypes{repeated_nested_enum: int_list}.repeated_nested_enum) : true"
+  },
+  {
+   "args": {
+    "value": "size(int_list) == 1 ? has(TestAllTypes{repeated_int32: int_list}.repeated_int32) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[8.size_int_list__==_1___has_TestAllTypes_repeated_int32__int_list_.repeated_int32____true]",
+   "name": "size(int_list) == 1 ? has(TestAllTypes{repeated_int32: int_list}.repeated_int32) : true"
+  },
+  {
+   "args": {
+    "value": "size(uint_list) == 1 ? has(TestAllTypes{repeated_uint32: uint_list}.repeated_uint32) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[9.size_uint_list__==_1___has_TestAllTypes_repeated_uint32__uint_list_.repeated_uint32____true]",
+   "name": "size(uint_list) == 1 ? has(TestAllTypes{repeated_uint32: uint_list}.repeated_uint32) : true"
+  },
+  {
+   "args": {
+    "value": "size(double_list) == 1 ? has(TestAllTypes{repeated_float: double_list}.repeated_float) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[10.size_double_list__==_1___has_TestAllTypes_repeated_float__double_list_.repeated_float____true]",
+   "name": "size(double_list) == 1 ? has(TestAllTypes{repeated_float: double_list}.repeated_float) : true"
+  },
+  {
+   "args": {
+    "value": "size(int_int_map) == 1 ? has(TestAllTypes{map_int32_int64: int_int_map}.map_int32_int64) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[11.size_int_int_map__==_1___has_TestAllTypes_map_int32_int64__int_int_map_.map_int32_int64____true]",
+   "name": "size(int_int_map) == 1 ? has(TestAllTypes{map_int32_int64: int_int_map}.map_int32_int64) : true"
+  },
+  {
+   "args": {
+    "value": "size(string_int_map) == 1 ? has(TestAllTypes{map_string_int32: string_int_map}.map_string_int32) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[12.size_string_int_map__==_1___has_TestAllTypes_map_string_int32__string_int_map_.map_string_int32____true]",
+   "name": "size(string_int_map) == 1 ? has(TestAllTypes{map_string_int32: string_int_map}.map_string_int32) : true"
+  },
+  {
+   "args": {
+    "value": "size(nullable_int_list) == 1 ? size(TestAllTypes{repeated_int64_wrapper: nullable_int_list}.repeated_int64_wrapper) == 0 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[13.size_nullable_int_list__==_1___size_TestAllTypes_repeated_int64_wrapper___a6f4fd51",
+   "name": "size(nullable_int_list) == 1 ? size(TestAllTypes{repeated_int64_wrapper: nullable_int_list}.repeated_int64_wrapper) == 0 : true"
+  },
+  {
+   "args": {
+    "value": "size(string_nullable_int_map) == 1 ? size(TestAllTypes{map_string_int64_wrapper: string_nullable_int_map}.map_string_int64_wrapper) == 0 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[14.size_string_nullable_int_map__==_1___size_TestAllTypes_map_string_int64_w_e605742f",
+   "name": "size(string_nullable_int_map) == 1 ? size(TestAllTypes{map_string_int64_wrapper: string_nullable_int_map}.map_string_int64_wrapper) == 0 : true"
+  },
+  {
+   "args": {
+    "value": "size(string_nullable_int_map) == 1 ? (has(TestAllTypes{map_string_int64_wrapper: string_nullable_int_map}.map_string_int64_wrapper) || !has(TestAllTypes{map_string_int64_wrapper: string_nullable_int_map}.map_string_int64_wrapper)) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_containerPastZeroUnrollLimit_returnsInconclusive[15.size_string_nullable_int_map__==_1____has_TestAllTypes_map_string_int64_w_4f2393d",
+   "name": "size(string_nullable_int_map) == 1 ? (has(TestAllTypes{map_string_int64_wrapper: string_nullable_int_map}.map_string_int64_wrapper) || !has(TestAllTypes{map_string_int64_wrapper: string_nullable_int_map}.map_string_int64_wrapper)) : true"
+  }
+ ],
+ "isAlwaysTrue_customStructInProtoEnv_returnsVerified": [
+  {
+   "args": {
+    "value": "custom.Msg{bool_f: true} == custom.Msg{bool_f: true}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[custom.Msg_bool_f__true__==_custom.Msg_bool_f__true_]",
+   "name": "custom.Msg{bool_f: true} == custom.Msg{bool_f: true}"
+  },
+  {
+   "args": {
+    "value": "custom.Msg{bool_f: false} == custom.Msg{bool_f: false}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[custom.Msg_bool_f__false__==_custom.Msg_bool_f__false_]",
+   "name": "custom.Msg{bool_f: false} == custom.Msg{bool_f: false}"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{bool_f: true}.bool_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[has_custom.Msg_bool_f__true_.bool_f_]",
+   "name": "has(custom.Msg{bool_f: true}.bool_f)"
+  },
+  {
+   "args": {
+    "value": "cel.bind(m, custom.Msg{dyn_f: b'a'}, has(m.dyn_f) ? m.dyn_f == b'a' : true)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[cel.bind_m,_custom.Msg_dyn_f__b_a__,_has_m.dyn_f____m.dyn_f_==_b_a____true_]",
+   "name": "cel.bind(m, custom.Msg{dyn_f: b'a'}, has(m.dyn_f) ? m.dyn_f == b'a' : true)"
+  },
+  {
+   "args": {
+    "value": "cel.bind(m, custom.Msg{dyn_list_f: [b'a']}, has(m.dyn_list_f) ? m.dyn_list_f == [b'a'] : true)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[cel.bind_m,_custom.Msg_dyn_list_f__[b_a_]_,_has_m.dyn_list_f____m.dyn_list_f_==_[b_a_]___true_]",
+   "name": "cel.bind(m, custom.Msg{dyn_list_f: [b'a']}, has(m.dyn_list_f) ? m.dyn_list_f == [b'a'] : true)"
+  },
+  {
+   "args": {
+    "value": "cel.bind(m, custom.Msg{dyn_map_f: {'a': b'a'}}, has(m.dyn_map_f) ? m.dyn_map_f == {'a': b'a'} : true)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[cel.bind_m,_custom.Msg_dyn_map_f____a___b_a___,_has_m.dyn_map_f____m.dyn_map_f_==___a___b_a_____true_]",
+   "name": "cel.bind(m, custom.Msg{dyn_map_f: {'a': b'a'}}, has(m.dyn_map_f) ? m.dyn_map_f == {'a': b'a'} : true)"
+  },
+  {
+   "args": {
+    "value": "cel.bind(m, custom.Msg{dyn_f: google.protobuf.Empty{}}, has(m.dyn_f) ? m.dyn_f == google.protobuf.Empty{} : true)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructInProtoEnv_returnsVerified[cel.bind_m,_custom.Msg_dyn_f__google.protobuf.Empty___,_has_m.dyn_f____m.dyn_f_==_google.protobuf.Empty_____true_]",
+   "name": "cel.bind(m, custom.Msg{dyn_f: google.protobuf.Empty{}}, has(m.dyn_f) ? m.dyn_f == google.protobuf.Empty{} : true)"
+  }
+ ],
+ "isAlwaysTrue_customStructUnmodeledPresence_inconclusive": [
+  {
+   "args": {
+    "value": "!has(custom.Msg{bool_f: false}.bool_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[_has_custom.Msg_bool_f__false_.bool_f_]",
+   "name": "!has(custom.Msg{bool_f: false}.bool_f)"
+  },
+  {
+   "args": {
+    "value": "custom.Msg{bool_f: false} == custom.Msg{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[custom.Msg_bool_f__false__==_custom.Msg__]",
+   "name": "custom.Msg{bool_f: false} == custom.Msg{}"
+  },
+  {
+   "args": {
+    "value": "custom.Msg{dyn_f: 1} == custom.Msg{dyn_f: 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[custom.Msg_dyn_f__1__==_custom.Msg_dyn_f__1_]",
+   "name": "custom.Msg{dyn_f: 1} == custom.Msg{dyn_f: 1}"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{dyn_f: 0}.dyn_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[has_custom.Msg_dyn_f__0_.dyn_f_]",
+   "name": "has(custom.Msg{dyn_f: 0}.dyn_f)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{dyn_f: dyn(null)}.dyn_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[has_custom.Msg_dyn_f__dyn_null__.dyn_f_]",
+   "name": "has(custom.Msg{dyn_f: dyn(null)}.dyn_f)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{msg_f: null}.msg_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[has_custom.Msg_msg_f__null_.msg_f_]",
+   "name": "has(custom.Msg{msg_f: null}.msg_f)"
+  },
+  {
+   "args": {
+    "value": "!has(custom.Msg{msg_f: null}.msg_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[_has_custom.Msg_msg_f__null_.msg_f_]",
+   "name": "!has(custom.Msg{msg_f: null}.msg_f)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{msg_f: null}.msg_f) || !has(custom.Msg{msg_f: null}.msg_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[has_custom.Msg_msg_f__null_.msg_f______has_custom.Msg_msg_f__null_.msg_f_]",
+   "name": "has(custom.Msg{msg_f: null}.msg_f) || !has(custom.Msg{msg_f: null}.msg_f)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{msg_f: null}.msg_f) == has(custom.Msg{msg_f: custom.Msg{}}.msg_f)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_customStructUnmodeledPresence_inconclusive[has_custom.Msg_msg_f__null_.msg_f__==_has_custom.Msg_msg_f__custom.Msg___.msg_f_]",
+   "name": "has(custom.Msg{msg_f: null}.msg_f) == has(custom.Msg{msg_f: custom.Msg{}}.msg_f)"
+  }
+ ],
+ "isAlwaysTrue_distinctFunctionSymbols_inconclusive": [
+  {
+   "args": {
+    "value": "fx(role, country) == role.fx(country)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_distinctFunctionSymbols_inconclusive[fx_role,_country__==_role.fx_country_]",
+   "name": "fx(role, country) == role.fx(country)"
+  },
+  {
+   "args": {
+    "value": "size(int_list) == 0 && size(string_list) == 0 ? f(int_list) == f(string_list) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_distinctFunctionSymbols_inconclusive[size_int_list__==_0____size_string_list__==_0___f_int_list__==_f_string_list____true]",
+   "name": "size(int_list) == 0 && size(string_list) == 0 ? f(int_list) == f(string_list) : true"
+  }
+ ],
+ "isAlwaysTrue_dynValuesComparedWithIntConstant_verified": [
+  {
+   "args": {
+    "value": "dyn_map == {'a': 1, 'b': 2} ? dyn_map.all(k, v, k == 'a' || v > 1) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_dynValuesComparedWithIntConstant_verified[dyn_map_==___a___1,__b___2____dyn_map.all_k,_v,_k_==__a_____v___1____true]",
+   "name": "dyn_map == {'a': 1, 'b': 2} ? dyn_map.all(k, v, k == 'a' || v > 1) : true"
+  },
+  {
+   "args": {
+    "value": "dyn_map == {'a': 1, 'b': 2} ? dyn_map.all(k, v, k == 'b' || v < 2) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_dynValuesComparedWithIntConstant_verified[dyn_map_==___a___1,__b___2____dyn_map.all_k,_v,_k_==__b_____v___2____true]",
+   "name": "dyn_map == {'a': 1, 'b': 2} ? dyn_map.all(k, v, k == 'b' || v < 2) : true"
+  }
+ ],
+ "isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified": [
+  {
+   "args": {
+    "value": "type(dyn_var) != google.protobuf.Any"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_google.protobuf.Any]",
+   "name": "type(dyn_var) != google.protobuf.Any"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != google.protobuf.Struct"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_google.protobuf.Struct]",
+   "name": "type(dyn_var) != google.protobuf.Struct"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != google.protobuf.ListValue"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_google.protobuf.ListValue]",
+   "name": "type(dyn_var) != google.protobuf.ListValue"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != google.protobuf.Value"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_google.protobuf.Value]",
+   "name": "type(dyn_var) != google.protobuf.Value"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != google.protobuf.Int64Value"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_google.protobuf.Int64Value]",
+   "name": "type(dyn_var) != google.protobuf.Int64Value"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != google.protobuf.NullValue"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_google.protobuf.NullValue]",
+   "name": "type(dyn_var) != google.protobuf.NullValue"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != TestAllTypes.NestedEnum"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_TestAllTypes.NestedEnum]",
+   "name": "type(dyn_var) != TestAllTypes.NestedEnum"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) != GlobalEnum"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_emptyTypeProviderExcludesUnwrappedWktAndAstEnum_returnsVerified[type_dyn_var___=_GlobalEnum]",
+   "name": "type(dyn_var) != GlobalEnum"
+  }
+ ],
+ "isAlwaysTrue_inSelectedRepeatedFieldPastUnrollLimit_returnsInconclusive": [
+  {
+   "args": {
+    "value": "!(2147483648 in test_all_types.repeated_int32)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_inSelectedRepeatedFieldPastUnrollLimit_returnsInconclusive[__2147483648_in_test_all_types.repeated_int32_]",
+   "name": "!(2147483648 in test_all_types.repeated_int32)"
+  },
+  {
+   "args": {
+    "value": "!(0.1 in test_all_types.repeated_float)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_inSelectedRepeatedFieldPastUnrollLimit_returnsInconclusive[__0.1_in_test_all_types.repeated_float_]",
+   "name": "!(0.1 in test_all_types.repeated_float)"
+  }
+ ],
+ "isAlwaysTrue_inSelectedRepeatedFieldWithinUnrollLimit_returnsVerified": [
+  {
+   "args": {
+    "value": "size(test_all_types.repeated_int32) <= 5 ? !(2147483648 in test_all_types.repeated_int32) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_inSelectedRepeatedFieldWithinUnrollLimit_returnsVerified[size_test_all_types.repeated_int32___=_5_____2147483648_in_test_all_types.repeated_int32____true]",
+   "name": "size(test_all_types.repeated_int32) <= 5 ? !(2147483648 in test_all_types.repeated_int32) : true"
+  },
+  {
+   "args": {
+    "value": "size(test_all_types.repeated_float) <= 2 ? !(0.1 in test_all_types.repeated_float) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_inSelectedRepeatedFieldWithinUnrollLimit_returnsVerified[size_test_all_types.repeated_float___=_2_____0.1_in_test_all_types.repeated_float____true]",
+   "name": "size(test_all_types.repeated_float) <= 2 ? !(0.1 in test_all_types.repeated_float) : true"
+  }
+ ],
+ "isAlwaysTrue_invalidContainerEntry_returnsExactViolated": [
+  {
+   "args": {
+    "value": "size(dyn_list) == 2 && dyn_list[0] == 1.5 ? has(TestAllTypes{repeated_int64: dyn_list}.repeated_int64) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[size_dyn_list__==_2____dyn_list[0]_==_1.5___has_TestAllTypes_repeated_int64__dyn_list_.repeated_int64____true]",
+   "name": "size(dyn_list) == 2 && dyn_list[0] == 1.5 ? has(TestAllTypes{repeated_int64: dyn_list}.repeated_int64) : true"
+  },
+  {
+   "args": {
+    "value": "size(dyn_map) == 2 ? has(TestAllTypes{repeated_struct: [dyn_map, dyn(1)]}.repeated_struct) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[size_dyn_map__==_2___has_TestAllTypes_repeated_struct__[dyn_map,_dyn_1_]_.repeated_struct____true]",
+   "name": "size(dyn_map) == 2 ? has(TestAllTypes{repeated_struct: [dyn_map, dyn(1)]}.repeated_struct) : true"
+  },
+  {
+   "args": {
+    "value": "size(dyn_map) == 2 ? has(TestAllTypes{map_string_struct: {'a': dyn_map, 'b': dyn(1)}}.map_string_struct) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[size_dyn_map__==_2___has_TestAllTypes_map_string_struct____a___dyn_map,__b___dyn_1___.map_string_struct____true]",
+   "name": "size(dyn_map) == 2 ? has(TestAllTypes{map_string_struct: {'a': dyn_map, 'b': dyn(1)}}.map_string_struct) : true"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_int32_int32: {dyn('a'): 1}}.map_int32_int32)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_int32_int32___dyn__a____1__.map_int32_int32_]",
+   "name": "has(TestAllTypes{map_int32_int32: {dyn('a'): 1}}.map_int32_int32)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_int64_int64: {1: dyn(1.5)}}.map_int64_int64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_int64_int64___1__dyn_1.5___.map_int64_int64_]",
+   "name": "has(TestAllTypes{map_int64_int64: {1: dyn(1.5)}}.map_int64_int64)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_double: {'a': dyn(1)}}.map_string_double)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_double____a___dyn_1___.map_string_double_]",
+   "name": "has(TestAllTypes{map_string_double: {'a': dyn(1)}}.map_string_double)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_float: {'a': dyn('x')}}.map_string_float)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_float____a___dyn__x____.map_string_float_]",
+   "name": "has(TestAllTypes{map_string_float: {'a': dyn('x')}}.map_string_float)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_enum: {'a': 2147483648}}.map_string_enum)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_enum____a___2147483648__.map_string_enum_]",
+   "name": "has(TestAllTypes{map_string_enum: {'a': 2147483648}}.map_string_enum)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_bytes: {'a': dyn(1)}}.map_string_bytes)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_bytes____a___dyn_1___.map_string_bytes_]",
+   "name": "has(TestAllTypes{map_string_bytes: {'a': dyn(1)}}.map_string_bytes)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_uint64: {'a': dyn('x')}}.map_string_uint64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_uint64____a___dyn__x____.map_string_uint64_]",
+   "name": "has(TestAllTypes{map_string_uint64: {'a': dyn('x')}}.map_string_uint64)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_uint32_bool: {dyn('a'): true}}.map_uint32_bool)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_uint32_bool___dyn__a____true__.map_uint32_bool_]",
+   "name": "has(TestAllTypes{map_uint32_bool: {dyn('a'): true}}.map_uint32_bool)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_timestamp: {'a': dyn(TestAllTypes{})}}.map_string_timestamp)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_timestamp____a___dyn_TestAllTypes_____.map_string_timestamp_]",
+   "name": "has(TestAllTypes{map_string_timestamp: {'a': dyn(TestAllTypes{})}}.map_string_timestamp)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_int64_wrapper: {'a': dyn('x')}}.map_string_int64_wrapper)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_int64_wrapper____a___dyn__x____.map_string_int64_wrapper_]",
+   "name": "has(TestAllTypes{map_string_int64_wrapper: {'a': dyn('x')}}.map_string_int64_wrapper)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_struct: {'a': dyn(1)}}.map_string_struct)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_struct____a___dyn_1___.map_string_struct_]",
+   "name": "has(TestAllTypes{map_string_struct: {'a': dyn(1)}}.map_string_struct)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_enum: {'a': dyn('x')}}.map_string_enum)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_map_string_enum____a___dyn__x____.map_string_enum_]",
+   "name": "has(TestAllTypes{map_string_enum: {'a': dyn('x')}}.map_string_enum)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{repeated_null_value: [dyn('x')]}.repeated_null_value)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_repeated_null_value__[dyn__x__]_.repeated_null_value_]",
+   "name": "has(TestAllTypes{repeated_null_value: [dyn('x')]}.repeated_null_value)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{repeated_string: [dyn(1)]}.repeated_string)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_invalidContainerEntry_returnsExactViolated[has_TestAllTypes_repeated_string__[dyn_1_]_.repeated_string_]",
+   "name": "has(TestAllTypes{repeated_string: [dyn(1)]}.repeated_string)"
+  }
+ ],
+ "isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated": [
+  {
+   "args": {
+    "value": "TestAllTypes{list_value: [b'a']}.list_value == [b'a']"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[1.TestAllTypes_list_value__[b_a_]_.list_value_==_[b_a_]]",
+   "name": "TestAllTypes{list_value: [b'a']}.list_value == [b'a']"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: b'a'}.single_value == b'a'"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[2.TestAllTypes_single_value__b_a__.single_value_==_b_a_]",
+   "name": "TestAllTypes{single_value: b'a'}.single_value == b'a'"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: 9007199254740992}.single_value == 9007199254740992"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[3.TestAllTypes_single_value__9007199254740992_.single_value_==_9007199254740992]",
+   "name": "TestAllTypes{single_value: 9007199254740992}.single_value == 9007199254740992"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: 9007199254740992u}.single_value == 9007199254740992u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[4.TestAllTypes_single_value__9007199254740992u_.single_value_==_9007199254740992u]",
+   "name": "TestAllTypes{single_value: 9007199254740992u}.single_value == 9007199254740992u"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: timestamp(0)}.single_value == timestamp(0)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[5.TestAllTypes_single_value__timestamp_0__.single_value_==_timestamp_0_]",
+   "name": "TestAllTypes{single_value: timestamp(0)}.single_value == timestamp(0)"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: duration('1s')}.single_value == duration('1s')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[6.TestAllTypes_single_value__duration__1s___.single_value_==_duration__1s__]",
+   "name": "TestAllTypes{single_value: duration('1s')}.single_value == duration('1s')"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_value: google.protobuf.FieldMask{paths: ['a']}}.single_value == google.protobuf.FieldMask{paths: ['a']}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[7.TestAllTypes_single_value__google.protobuf.FieldMask_paths__[_a_]__.si_b97fd0a",
+   "name": "TestAllTypes{single_value: google.protobuf.FieldMask{paths: ['a']}}.single_value == google.protobuf.FieldMask{paths: ['a']}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_struct: {'a': b'a'}}.single_struct == {'a': b'a'}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[8.TestAllTypes_single_struct____a___b_a___.single_struct_==___a___b_a__]",
+   "name": "TestAllTypes{single_struct: {'a': b'a'}}.single_struct == {'a': b'a'}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_any: [b'a']}.single_any == [b'a']"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[9.TestAllTypes_single_any__[b_a_]_.single_any_==_[b_a_]]",
+   "name": "TestAllTypes{single_any: [b'a']}.single_any == [b'a']"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_any: dyn(google.protobuf.Empty{})}.single_any != {}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[10.TestAllTypes_single_any__dyn_google.protobuf.Empty____.single_any__=___]",
+   "name": "TestAllTypes{single_any: dyn(google.protobuf.Empty{})}.single_any != {}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{?single_any: optional.of(google.protobuf.Empty{})}.single_any != {}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[11.TestAllTypes__single_any__optional.of_google.protobuf.Empty____.single_any__=___]",
+   "name": "TestAllTypes{?single_any: optional.of(google.protobuf.Empty{})}.single_any != {}"
+  },
+  {
+   "args": {
+    "value": "size(int_list) == 1 && int_list[0] == 9007199254740992 ? TestAllTypes{single_value: int_list}.single_value == int_list : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[12.size_int_list__==_1____int_list[0]_==_9007199254740992___TestAllTypes_e90795ab",
+   "name": "size(int_list) == 1 && int_list[0] == 9007199254740992 ? TestAllTypes{single_value: int_list}.single_value == int_list : true"
+  },
+  {
+   "args": {
+    "value": "string_int_map == {'a': 9007199254740992} ? TestAllTypes{single_value: string_int_map}.single_value == {'a': 9007199254740992} : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[13.string_int_map_==___a___9007199254740992____TestAllTypes_single_value_c9512744",
+   "name": "string_int_map == {'a': 9007199254740992} ? TestAllTypes{single_value: string_int_map}.single_value == {'a': 9007199254740992} : true"
+  },
+  {
+   "args": {
+    "value": "size(int_list) == 1 && int_list[0] == 9007199254740992 ? TestAllTypes{list_value: int_list}.list_value == int_list : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[14.size_int_list__==_1____int_list[0]_==_9007199254740992___TestAllTypes_23e2d5",
+   "name": "size(int_list) == 1 && int_list[0] == 9007199254740992 ? TestAllTypes{list_value: int_list}.list_value == int_list : true"
+  },
+  {
+   "args": {
+    "value": "size(nested_list) == 1 && nested_list[0] == [9007199254740992] ? TestAllTypes{repeated_list_value: nested_list}.repeated_list_value == nested_list : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[15.size_nested_list__==_1____nested_list[0]_==_[9007199254740992]___Test_9832d233",
+   "name": "size(nested_list) == 1 && nested_list[0] == [9007199254740992] ? TestAllTypes{repeated_list_value: nested_list}.repeated_list_value == nested_list : true"
+  },
+  {
+   "args": {
+    "value": "size(string_int_map) == 1 && 'a' in string_int_map && string_int_map['a'] == 9007199254740992 ? TestAllTypes{single_struct: string_int_map}.single_struct['a'] == 9007199254740992 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[16.size_string_int_map__==_1_____a__in_string_int_map____string_int_map[_7c8c5e2e",
+   "name": "size(string_int_map) == 1 && 'a' in string_int_map && string_int_map['a'] == 9007199254740992 ? TestAllTypes{single_struct: string_int_map}.single_struct['a'] == 9007199254740992 : true"
+  },
+  {
+   "args": {
+    "value": "dyn_var == [b'a'] ? TestAllTypes{single_any: dyn_var}.single_any == [b'a'] : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_jsonConversionInProtoFields_runtimeConfirmedViolated[17.dyn_var_==_[b_a_]___TestAllTypes_single_any__dyn_var_.single_any_==_[b_a_]___true]",
+   "name": "dyn_var == [b'a'] ? TestAllTypes{single_any: dyn_var}.single_any == [b'a'] : true"
+  }
+ ],
+ "isAlwaysTrue_linkageDependentContainerEntry_returnsInconclusive": [
+  {
+   "args": {
+    "value": "has(TestAllTypes{repeated_nested_message: [dyn(TestAllTypes{})]}.repeated_nested_message)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_linkageDependentContainerEntry_returnsInconclusive[has_TestAllTypes_repeated_nested_message__[dyn_TestAllTypes___]_.repeated_nested_message_]",
+   "name": "has(TestAllTypes{repeated_nested_message: [dyn(TestAllTypes{})]}.repeated_nested_message)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_bool_message: {true: dyn(TestAllTypes{})}}.map_bool_message)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_linkageDependentContainerEntry_returnsInconclusive[has_TestAllTypes_map_bool_message___true__dyn_TestAllTypes_____.map_bool_message_]",
+   "name": "has(TestAllTypes{map_bool_message: {true: dyn(TestAllTypes{})}}.map_bool_message)"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{repeated_nested_message: [dyn(TestAllTypes{})]}.repeated_nested_message[0]) == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_linkageDependentContainerEntry_returnsInconclusive[dyn_TestAllTypes_repeated_nested_message__[dyn_TestAllTypes___]_.repeated_nested_message[0]__==_TestAllTypes__]",
+   "name": "dyn(TestAllTypes{repeated_nested_message: [dyn(TestAllTypes{})]}.repeated_nested_message[0]) == TestAllTypes{}"
+  }
+ ],
+ "isAlwaysTrue_nanAndInfinityConstants_isFalse": [
+  {
+   "args": {
+    "value": "request.single_double == double('NaN')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_isFalse[request.single_double_==_double__NaN__]",
+   "name": "request.single_double == double('NaN')"
+  },
+  {
+   "args": {
+    "value": "request.single_double == double('Infinity')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_isFalse[request.single_double_==_double__Infinity__]",
+   "name": "request.single_double == double('Infinity')"
+  },
+  {
+   "args": {
+    "value": "request.single_double == double('-Infinity')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_isFalse[request.single_double_==_double__-Infinity__]",
+   "name": "request.single_double == double('-Infinity')"
+  }
+ ],
+ "isAlwaysTrue_nanAndInfinityConstants_tautology": [
+  {
+   "args": {
+    "value": "double('Infinity') == double('Infinity')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_tautology[double__Infinity___==_double__Infinity__]",
+   "name": "double('Infinity') == double('Infinity')"
+  },
+  {
+   "args": {
+    "value": "double('-Infinity') == double('-Infinity')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_tautology[double__-Infinity___==_double__-Infinity__]",
+   "name": "double('-Infinity') == double('-Infinity')"
+  },
+  {
+   "args": {
+    "value": "double('Infinity') > double('-Infinity')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_tautology[double__Infinity_____double__-Infinity__]",
+   "name": "double('Infinity') > double('-Infinity')"
+  },
+  {
+   "args": {
+    "value": "double('NaN') != double('NaN')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nanAndInfinityConstants_tautology[double__NaN____=_double__NaN__]",
+   "name": "double('NaN') != double('NaN')"
+  }
+ ],
+ "isAlwaysTrue_nonProtoStructInvalidField_violated": [
+  {
+   "args": {
+    "value": "custom.Msg{ts: dyn(1)}.ts == timestamp('1970-01-01T00:00:00Z')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nonProtoStructInvalidField_violated[custom.Msg_ts__dyn_1__.ts_==_timestamp__1970-01-01T00_00_00Z__]",
+   "name": "custom.Msg{ts: dyn(1)}.ts == timestamp('1970-01-01T00:00:00Z')"
+  },
+  {
+   "args": {
+    "value": "custom.Msg{sub: dyn(1)}.sub == custom.Msg{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nonProtoStructInvalidField_violated[custom.Msg_sub__dyn_1__.sub_==_custom.Msg__]",
+   "name": "custom.Msg{sub: dyn(1)}.sub == custom.Msg{}"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{xs: [dyn(1.5)]}.xs)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nonProtoStructInvalidField_violated[has_custom.Msg_xs__[dyn_1.5_]_.xs_]",
+   "name": "has(custom.Msg{xs: [dyn(1.5)]}.xs)"
+  },
+  {
+   "args": {
+    "value": "has(custom.Msg{xs: [dyn(null)]}.xs)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nonProtoStructInvalidField_violated[has_custom.Msg_xs__[dyn_null_]_.xs_]",
+   "name": "has(custom.Msg{xs: [dyn(null)]}.xs)"
+  },
+  {
+   "args": {
+    "value": "custom.Msg{flag: dyn(null)}.flag == false"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nonProtoStructInvalidField_violated[custom.Msg_flag__dyn_null__.flag_==_false]",
+   "name": "custom.Msg{flag: dyn(null)}.flag == false"
+  }
+ ],
+ "isAlwaysTrue_nullInProtobufContainer_returnsVerified": [
+  {
+   "args": {
+    "value": "!(type(dyn_var) == int && dyn_var == 1) || TestAllTypes{map_bool_int64_wrapper: {dyn_var: null}} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[__type_dyn_var__==_int____dyn_var_==_1_____TestAllTypes_map_bool_int64_wrapper___dyn_var__null___==_TestAllTypes__]",
+   "name": "!(type(dyn_var) == int && dyn_var == 1) || TestAllTypes{map_bool_int64_wrapper: {dyn_var: null}} == TestAllTypes{}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_string_int64: {dyn(1): dyn(null)}} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[TestAllTypes_map_string_int64___dyn_1___dyn_null____==_TestAllTypes__]",
+   "name": "TestAllTypes{map_string_int64: {dyn(1): dyn(null)}} == TestAllTypes{}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_int32_int64_wrapper: {2147483648: null}} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[TestAllTypes_map_int32_int64_wrapper___2147483648__null___==_TestAllTypes__]",
+   "name": "TestAllTypes{map_int32_int64_wrapper: {2147483648: null}} == TestAllTypes{}"
+  },
+  {
+   "args": {
+    "value": "!has(TestAllTypes{repeated_int64: [dyn(null)]}.repeated_int64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[_has_TestAllTypes_repeated_int64__[dyn_null_]_.repeated_int64_]",
+   "name": "!has(TestAllTypes{repeated_int64: [dyn(null)]}.repeated_int64)"
+  },
+  {
+   "args": {
+    "value": "!has(TestAllTypes{repeated_nested_enum: [dyn(null)]}.repeated_nested_enum)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[_has_TestAllTypes_repeated_nested_enum__[dyn_null_]_.repeated_nested_enum_]",
+   "name": "!has(TestAllTypes{repeated_nested_enum: [dyn(null)]}.repeated_nested_enum)"
+  },
+  {
+   "args": {
+    "value": "!has(TestAllTypes{repeated_struct: [dyn(null)]}.repeated_struct)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[_has_TestAllTypes_repeated_struct__[dyn_null_]_.repeated_struct_]",
+   "name": "!has(TestAllTypes{repeated_struct: [dyn(null)]}.repeated_struct)"
+  },
+  {
+   "args": {
+    "value": "!has(TestAllTypes{repeated_list_value: [dyn(null)]}.repeated_list_value)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[_has_TestAllTypes_repeated_list_value__[dyn_null_]_.repeated_list_value_]",
+   "name": "!has(TestAllTypes{repeated_list_value: [dyn(null)]}.repeated_list_value)"
+  },
+  {
+   "args": {
+    "value": "!has(TestAllTypes{map_bool_string: {true: dyn(null)}}.map_bool_string)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_nullInProtobufContainer_returnsVerified[_has_TestAllTypes_map_bool_string___true__dyn_null___.map_bool_string_]",
+   "name": "!has(TestAllTypes{map_bool_string: {true: dyn(null)}}.map_bool_string)"
+  }
+ ],
+ "isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact": [
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_int64: 42}.single_int64 == 42 && TestAllTypes{single_uint64: 42u}.single_uint64 == 42u && TestAllTypes{single_double: 1.5}.single_double == 1.5"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[1._expr___TestAllTypes_single_int64__42_.single_int64_==_42____TestAllTypes_single_uint6_b8166968",
+   "name": "1.{expr: 'TestAllTypes{single_int64: 42}.single_int64 == 42 && TestAllTypes{single_uint64: 42u}.single_uint64 == 42u && TestAllTypes{single_double: 1.5}.single_double == 1.5', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_int32: 2147483647}.single_int32 == 2147483647 && TestAllTypes{single_int32: -2147483648}.single_int32 == -2147483648 && TestAllTypes{single_sint32: 2147483647}.single_sint32 == 2147483647 && TestAllTypes{single_sfixed32: -2147483648}.single_sfixed32 == -2147483648 && TestAllTypes{single_int32_wrapper: null} == TestAllTypes{} && TestAllTypes{single_int32_wrapper: 2147483647}.single_int32_wrapper == 2147483647"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[2._expr___TestAllTypes_single_int32__2147483647_.single_int32_==_2147483647____TestAllTy_6ec6f141",
+   "name": "2.{expr: 'TestAllTypes{single_int32: 2147483647}.single_int32 == 2147483647 && TestAllTypes{single_int32: -2147483648}.single_int32 == -2147483648 && TestAllTypes{single_sint32: 2147483647}.single_sint32 == 2147483647 && TestAllTypes{single_sfixed32: -2147483648}.single_sfixed32 == -2147483648 && TestAllTypes{single_int32_wrapper: null} == TestAllTypes{} && TestAllTypes{single_int32_wrapper: 2147483647}.single_int32_wrapper == 2147483647', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_int32: 2147483648}.single_int32 == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[3._expr___TestAllTypes_single_int32__2147483648_.single_int32_==_2147483648_,_expected__VIOLATED_]",
+   "name": "3.{expr: 'TestAllTypes{single_int32: 2147483648}.single_int32 == 2147483648', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_int32: -2147483649}.single_int32 == -2147483649"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[4._expr___TestAllTypes_single_int32__-2147483649_.single_int32_==_-2147483649_,_expected__VIOLATED_]",
+   "name": "4.{expr: 'TestAllTypes{single_int32: -2147483649}.single_int32 == -2147483649', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_sint32: 2147483648}.single_sint32 == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[5._expr___TestAllTypes_single_sint32__2147483648_.single_sint32_==_2147483648_,_expected__VIOLATED_]",
+   "name": "5.{expr: 'TestAllTypes{single_sint32: 2147483648}.single_sint32 == 2147483648', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_sfixed32: -2147483649}.single_sfixed32 == -2147483649"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[6._expr___TestAllTypes_single_sfixed32__-2147483649_.single_sfixed32_==_-2147483649_,_expected__VIOLATED_]",
+   "name": "6.{expr: 'TestAllTypes{single_sfixed32: -2147483649}.single_sfixed32 == -2147483649', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_int32_wrapper: 2147483648}.single_int32_wrapper == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[7._expr___TestAllTypes_single_int32_wrapper__2147483648_.single_int32_wrapper_==_2147483648_,_expected__VIOLATED_]",
+   "name": "7.{expr: 'TestAllTypes{single_int32_wrapper: 2147483648}.single_int32_wrapper == 2147483648', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_int32: x}.single_int32 == x"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[8._expr___TestAllTypes_single_int32__x_.single_int32_==_x_,_expected__VIOLATED_]",
+   "name": "8.{expr: 'TestAllTypes{single_int32: x}.single_int32 == x', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_uint32: 4294967295u}.single_uint32 == 4294967295u && TestAllTypes{single_fixed32: 4294967295u}.single_fixed32 == 4294967295u && TestAllTypes{single_uint32_wrapper: null} == TestAllTypes{} && TestAllTypes{single_uint32_wrapper: 4294967295u}.single_uint32_wrapper == 4294967295u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[9._expr___TestAllTypes_single_uint32__4294967295u_.single_uint32_==_4294967295u____TestA_fb21e32c",
+   "name": "9.{expr: 'TestAllTypes{single_uint32: 4294967295u}.single_uint32 == 4294967295u && TestAllTypes{single_fixed32: 4294967295u}.single_fixed32 == 4294967295u && TestAllTypes{single_uint32_wrapper: null} == TestAllTypes{} && TestAllTypes{single_uint32_wrapper: 4294967295u}.single_uint32_wrapper == 4294967295u', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_uint32: 4294967296u}.single_uint32 == 4294967296u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[10._expr___TestAllTypes_single_uint32__4294967296u_.single_uint32_==_4294967296u_,_expected__VIOLATED_]",
+   "name": "10.{expr: 'TestAllTypes{single_uint32: 4294967296u}.single_uint32 == 4294967296u', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_fixed32: 4294967296u}.single_fixed32 == 4294967296u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[11._expr___TestAllTypes_single_fixed32__4294967296u_.single_fixed32_==_4294967296u_,_expected__VIOLATED_]",
+   "name": "11.{expr: 'TestAllTypes{single_fixed32: 4294967296u}.single_fixed32 == 4294967296u', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_uint32_wrapper: 4294967296u}.single_uint32_wrapper == 4294967296u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[12._expr___TestAllTypes_single_uint32_wrapper__4294967296u_.single_uint32_wrapper_==_4294967296u_,_expected__VIOLATED_]",
+   "name": "12.{expr: 'TestAllTypes{single_uint32_wrapper: 4294967296u}.single_uint32_wrapper == 4294967296u', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_uint32: u}.single_uint32 == u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[13._expr___TestAllTypes_single_uint32__u_.single_uint32_==_u_,_expected__VIOLATED_]",
+   "name": "13.{expr: 'TestAllTypes{single_uint32: u}.single_uint32 == u', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_float: 1.5}.single_float == 1.5 && TestAllTypes{single_float: 0.1} == TestAllTypes{single_float: 0.1} && has(TestAllTypes{single_float: -0.0}.single_float) && TestAllTypes{single_float: -0.0} != TestAllTypes{} && TestAllTypes{single_float: 1e-100} == TestAllTypes{} && !has(TestAllTypes{single_float: 1e-100}.single_float) && has(TestAllTypes{single_float: -1e-100}.single_float) && TestAllTypes{single_float: -1e-100} != TestAllTypes{} && TestAllTypes{single_float: -1e-100}.single_float == 0.0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[14._expr___TestAllTypes_single_float__1.5_.single_float_==_1.5____TestAllTypes_single_fl_c6acd75",
+   "name": "14.{expr: 'TestAllTypes{single_float: 1.5}.single_float == 1.5 && TestAllTypes{single_float: 0.1} == TestAllTypes{single_float: 0.1} && has(TestAllTypes{single_float: -0.0}.single_float) && TestAllTypes{single_float: -0.0} != TestAllTypes{} && TestAllTypes{single_float: 1e-100} == TestAllTypes{} && !has(TestAllTypes{single_float: 1e-100}.single_float) && has(TestAllTypes{single_float: -1e-100}.single_float) && TestAllTypes{single_float: -1e-100} != TestAllTypes{} && TestAllTypes{single_float: -1e-100}.single_float == 0.0', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_float: 1.401298464324817e-45}.single_float != 0.0 && TestAllTypes{single_float: 7.006492321624085e-46} == TestAllTypes{} && TestAllTypes{single_float: -7.006492321624085e-46} != TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[15._expr___TestAllTypes_single_float__1.401298464324817e-45_.single_float__=_0.0____Test_520b4beb",
+   "name": "15.{expr: 'TestAllTypes{single_float: 1.401298464324817e-45}.single_float != 0.0 && TestAllTypes{single_float: 7.006492321624085e-46} == TestAllTypes{} && TestAllTypes{single_float: -7.006492321624085e-46} != TestAllTypes{}', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_float: 1e300}.single_float == 1.0 / 0.0 && TestAllTypes{single_float: -1e300}.single_float == -1.0 / 0.0 && TestAllTypes{single_float: 3.4028235677973362e38}.single_float == 3.4028234663852886e38 && TestAllTypes{single_float: 3.4028235677973366e38}.single_float == 1.0 / 0.0 && TestAllTypes{single_float: 0.0 / 0.0}.single_float != TestAllTypes{single_float: 0.0 / 0.0}.single_float"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[16._expr___TestAllTypes_single_float__1e300_.single_float_==_1.0___0.0____TestAllTypes_s_c630f7a5",
+   "name": "16.{expr: 'TestAllTypes{single_float: 1e300}.single_float == 1.0 / 0.0 && TestAllTypes{single_float: -1e300}.single_float == -1.0 / 0.0 && TestAllTypes{single_float: 3.4028235677973362e38}.single_float == 3.4028234663852886e38 && TestAllTypes{single_float: 3.4028235677973366e38}.single_float == 1.0 / 0.0 && TestAllTypes{single_float: 0.0 / 0.0}.single_float != TestAllTypes{single_float: 0.0 / 0.0}.single_float', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_float_wrapper: null} == TestAllTypes{} && has(TestAllTypes{single_float_wrapper: 1e-100}.single_float_wrapper) && TestAllTypes{single_float_wrapper: 1e-100}.single_float_wrapper == 0.0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[17._expr___TestAllTypes_single_float_wrapper__null__==_TestAllTypes______has_TestAllType_4aa1478e",
+   "name": "17.{expr: 'TestAllTypes{single_float_wrapper: null} == TestAllTypes{} && has(TestAllTypes{single_float_wrapper: 1e-100}.single_float_wrapper) && TestAllTypes{single_float_wrapper: 1e-100}.single_float_wrapper == 0.0', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_float: 0.1}.single_float == 0.1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[18._expr___TestAllTypes_single_float__0.1_.single_float_==_0.1_,_expected__VIOLATED_]",
+   "name": "18.{expr: 'TestAllTypes{single_float: 0.1}.single_float == 0.1', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_float_wrapper: 0.1}.single_float_wrapper == 0.1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[19._expr___TestAllTypes_single_float_wrapper__0.1_.single_float_wrapper_==_0.1_,_expected__VIOLATED_]",
+   "name": "19.{expr: 'TestAllTypes{single_float_wrapper: 0.1}.single_float_wrapper == 0.1', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{single_float: d}.single_float == d"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[20._expr___TestAllTypes_single_float__d_.single_float_==_d_,_expected__VIOLATED_]",
+   "name": "20.{expr: 'TestAllTypes{single_float: d}.single_float == d', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_float: d}.single_float != 0.1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[21._expr___TestAllTypes_single_float__d_.single_float__=_0.1_,_expected__VERIFIED_]",
+   "name": "21.{expr: 'TestAllTypes{single_float: d}.single_float != 0.1', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "!(d != d) || TestAllTypes{single_float: d}.single_float != TestAllTypes{single_float: d}.single_float"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[22._expr_____d__=_d_____TestAllTypes_single_float__d_.single_float__=_TestAllTypes_singl_3d6c01c9",
+   "name": "22.{expr: '!(d != d) || TestAllTypes{single_float: d}.single_float != TestAllTypes{single_float: d}.single_float', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{repeated_int32: int_list}.repeated_int32 == int_list"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[23._expr___TestAllTypes_repeated_int32__int_list_.repeated_int32_==_int_list_,_expected__VIOLATED_]",
+   "name": "23.{expr: 'TestAllTypes{repeated_int32: int_list}.repeated_int32 == int_list', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{repeated_uint32: uint_list}.repeated_uint32 == uint_list"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[24._expr___TestAllTypes_repeated_uint32__uint_list_.repeated_uint32_==_uint_list_,_expected__VIOLATED_]",
+   "name": "24.{expr: 'TestAllTypes{repeated_uint32: uint_list}.repeated_uint32 == uint_list', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "has(TestAllTypes{map_int32_int64: int_int_map}.map_int32_int64) || size(int_int_map) == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[25._expr___has_TestAllTypes_map_int32_int64__int_int_map_.map_int32_int64_____size_int_int_map__==_0_,_expected__VIOLATED_]",
+   "name": "25.{expr: 'has(TestAllTypes{map_int32_int64: int_int_map}.map_int32_int64) || size(int_int_map) == 0', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{repeated_int32_wrapper: [null, 2147483647]}.repeated_int32_wrapper == [2147483647]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[26._expr___TestAllTypes_repeated_int32_wrapper__[null,_2147483647]_.repeated_int32_wrapp_4f108618",
+   "name": "26.{expr: 'TestAllTypes{repeated_int32_wrapper: [null, 2147483647]}.repeated_int32_wrapper == [2147483647]', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{repeated_float: [1.5]}.repeated_float == [1.5] && cel.bind(l, TestAllTypes{repeated_float: [0.1, 0.1]}.repeated_float, l[0] == l[1])"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[27._expr___TestAllTypes_repeated_float__[1.5]_.repeated_float_==_[1.5]____cel.bind_l,_Te_d2362288",
+   "name": "27.{expr: 'TestAllTypes{repeated_float: [1.5]}.repeated_float == [1.5] && cel.bind(l, TestAllTypes{repeated_float: [0.1, 0.1]}.repeated_float, l[0] == l[1])', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{map_int32_int64: {2147483647: 5000000000}}.map_int32_int64[2147483647] == 5000000000"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[28._expr___TestAllTypes_map_int32_int64___2147483647__5000000000__.map_int32_int64[21474_5105b553",
+   "name": "28.{expr: 'TestAllTypes{map_int32_int64: {2147483647: 5000000000}}.map_int32_int64[2147483647] == 5000000000', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_struct: {\"a\": 0.1}}.single_struct[\"a\"] == 0.1 && TestAllTypes{list_value: [0.1]}.list_value == [0.1]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[29._expr___TestAllTypes_single_struct____a___0.1__.single_struct[_a_]_==_0.1____TestAllT_18741459",
+   "name": "29.{expr: 'TestAllTypes{single_struct: {\"a\": 0.1}}.single_struct[\"a\"] == 0.1 && TestAllTypes{list_value: [0.1]}.list_value == [0.1]', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{repeated_int32_wrapper: [null, 2147483648]}.repeated_int32_wrapper == [2147483648]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[30._expr___TestAllTypes_repeated_int32_wrapper__[null,_2147483648]_.repeated_int32_wrapp_1d83a27b",
+   "name": "30.{expr: 'TestAllTypes{repeated_int32_wrapper: [null, 2147483648]}.repeated_int32_wrapper == [2147483648]', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{repeated_float: [0.1]}.repeated_float == [0.1]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[31._expr___TestAllTypes_repeated_float__[0.1]_.repeated_float_==_[0.1]_,_expected__VIOLATED_]",
+   "name": "31.{expr: 'TestAllTypes{repeated_float: [0.1]}.repeated_float == [0.1]', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{map_int32_int64: {2147483648: 1}}.map_int32_int64[2147483648] == 1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[32._expr___TestAllTypes_map_int32_int64___2147483648__1__.map_int32_int64[2147483648]_==_1_,_expected__VIOLATED_]",
+   "name": "32.{expr: 'TestAllTypes{map_int32_int64: {2147483648: 1}}.map_int32_int64[2147483648] == 1', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{map_uint32_uint32: {4294967296u: 1u}}.map_uint32_uint32[4294967296u] == 1u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[33._expr___TestAllTypes_map_uint32_uint32___4294967296u__1u__.map_uint32_uint32[4294967296u]_==_1u_,_expected__VIOLATED_]",
+   "name": "33.{expr: 'TestAllTypes{map_uint32_uint32: {4294967296u: 1u}}.map_uint32_uint32[4294967296u] == 1u', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{map_uint32_uint32: {1u: 4294967296u}}.map_uint32_uint32[1u] == 4294967296u"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[34._expr___TestAllTypes_map_uint32_uint32___1u__4294967296u__.map_uint32_uint32[1u]_==_4294967296u_,_expected__VIOLATED_]",
+   "name": "34.{expr: 'TestAllTypes{map_uint32_uint32: {1u: 4294967296u}}.map_uint32_uint32[1u] == 4294967296u', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{map_int32_float: {1: 0.1}}.map_int32_float == {1: 0.1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[35._expr___TestAllTypes_map_int32_float___1__0.1__.map_int32_float_==__1__0.1__,_expected__VIOLATED_]",
+   "name": "35.{expr: 'TestAllTypes{map_int32_float: {1: 0.1}}.map_int32_float == {1: 0.1}', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{standalone_enum: 99}.standalone_enum == 99 && TestAllTypes{standalone_enum: -1}.standalone_enum == -1 && TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum == [99]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[36._expr___TestAllTypes_standalone_enum__99_.standalone_enum_==_99____TestAllTypes_stand_8e47f86",
+   "name": "36.{expr: 'TestAllTypes{standalone_enum: 99}.standalone_enum == 99 && TestAllTypes{standalone_enum: -1}.standalone_enum == -1 && TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum == [99]', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{standalone_enum: 2147483648}.standalone_enum == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[37._expr___TestAllTypes_standalone_enum__2147483648_.standalone_enum_==_2147483648_,_expected__VIOLATED_]",
+   "name": "37.{expr: 'TestAllTypes{standalone_enum: 2147483648}.standalone_enum == 2147483648', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{repeated_int32: [1, 2, 3, 4, 5, 6]}.repeated_int32[0] == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[38._expr___TestAllTypes_repeated_int32__[1,_2,_3,_4,_5,_6]_.repeated_int32[0]_==_0_,_expected__VIOLATED_]",
+   "name": "38.{expr: 'TestAllTypes{repeated_int32: [1, 2, 3, 4, 5, 6]}.repeated_int32[0] == 0', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_int32: test_all_types.single_int32}.single_int32 == test_all_types.single_int32 && TestAllTypes{single_uint32: test_all_types.single_uint32}.single_uint32 == test_all_types.single_uint32 && TestAllTypes{single_int32_wrapper: test_all_types.single_int32_wrapper}.single_int32_wrapper == test_all_types.single_int32_wrapper && TestAllTypes{single_uint32_wrapper: test_all_types.single_uint32_wrapper}.single_uint32_wrapper == test_all_types.single_uint32_wrapper && TestAllTypes{single_int32: dyn(test_all_types).single_int32}.single_int32 == test_all_types.single_int32 && dyn(test_all_types).single_int32 <= 2147483647"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[39._expr___TestAllTypes_single_int32__test_all_types.single_int32_.single_int32_==_test__7d65d98e",
+   "name": "39.{expr: 'TestAllTypes{single_int32: test_all_types.single_int32}.single_int32 == test_all_types.single_int32 && TestAllTypes{single_uint32: test_all_types.single_uint32}.single_uint32 == test_all_types.single_uint32 && TestAllTypes{single_int32_wrapper: test_all_types.single_int32_wrapper}.single_int32_wrapper == test_all_types.single_int32_wrapper && TestAllTypes{single_uint32_wrapper: test_all_types.single_uint32_wrapper}.single_uint32_wrapper == test_all_types.single_uint32_wrapper && TestAllTypes{single_int32: dyn(test_all_types).single_int32}.single_int32 == test_all_types.single_int32 && dyn(test_all_types).single_int32 <= 2147483647', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "test_all_types.single_float == test_all_types.single_float ? TestAllTypes{single_float: test_all_types.single_float}.single_float == test_all_types.single_float : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[40._expr___test_all_types.single_float_==_test_all_types.single_float___TestAllTypes_sin_35984655",
+   "name": "40.{expr: 'test_all_types.single_float == test_all_types.single_float ? TestAllTypes{single_float: test_all_types.single_float}.single_float == test_all_types.single_float : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "test_all_types.single_float_wrapper == null || test_all_types.single_float_wrapper == test_all_types.single_float_wrapper ? TestAllTypes{single_float_wrapper: test_all_types.single_float_wrapper}.single_float_wrapper == test_all_types.single_float_wrapper : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[41._expr___test_all_types.single_float_wrapper_==_null____test_all_types.single_float_wr_fc9bf33d",
+   "name": "41.{expr: 'test_all_types.single_float_wrapper == null || test_all_types.single_float_wrapper == test_all_types.single_float_wrapper ? TestAllTypes{single_float_wrapper: test_all_types.single_float_wrapper}.single_float_wrapper == test_all_types.single_float_wrapper : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "size(test_all_types.repeated_int32) <= 2 ? TestAllTypes{repeated_int32: test_all_types.repeated_int32}.repeated_int32 == test_all_types.repeated_int32 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[42._expr___size_test_all_types.repeated_int32___=_2___TestAllTypes_repeated_int32__test__a7efb46c",
+   "name": "42.{expr: 'size(test_all_types.repeated_int32) <= 2 ? TestAllTypes{repeated_int32: test_all_types.repeated_int32}.repeated_int32 == test_all_types.repeated_int32 : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "!(true in test_all_types.map_bool_float) || test_all_types.map_bool_float[true] != 0.1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[43._expr_____true_in_test_all_types.map_bool_float_____test_all_types.map_bool_float[true]__=_0.1_,_expected__VERIFIED_]",
+   "name": "43.{expr: '!(true in test_all_types.map_bool_float) || test_all_types.map_bool_float[true] != 0.1', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "size(test_all_types.repeated_int64_wrapper) <= 2 ? test_all_types.repeated_int64_wrapper.all(x, x != null) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[44._expr___size_test_all_types.repeated_int64_wrapper___=_2___test_all_types.repeated_in_f2ab1d52",
+   "name": "44.{expr: 'size(test_all_types.repeated_int64_wrapper) <= 2 ? test_all_types.repeated_int64_wrapper.all(x, x != null) : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "!(has(test_all_types.single_int64_wrapper) && test_all_types.single_int64_wrapper == null)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_numericWidthFloatAndOpenEnum_isExact[45._expr_____has_test_all_types.single_int64_wrapper_____test_all_types.single_int64_wrapper_==_null__,_expected__VERIFIED_]",
+   "name": "45.{expr: '!(has(test_all_types.single_int64_wrapper) && test_all_types.single_int64_wrapper == null)', expected: VERIFIED}"
+  }
+ ],
+ "isAlwaysTrue_proto2FieldsAndExtensions_isExact": [
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "has(TestAllTypes{single_sint64: 0}.single_sint64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[1._expr___has_TestAllTypes_single_sint64__0_.single_sint64__,_expected__VERIFIED_]",
+   "name": "1.{expr: 'has(TestAllTypes{single_sint64: 0}.single_sint64)', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{single_sint64: 0} != TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[2._expr___TestAllTypes_single_sint64__0___=_TestAllTypes___,_expected__VERIFIED_]",
+   "name": "2.{expr: 'TestAllTypes{single_sint64: 0} != TestAllTypes{}', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "has(TestAllTypes{single_bool: false}.single_bool)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[3._expr___has_TestAllTypes_single_bool__false_.single_bool__,_expected__VERIFIED_]",
+   "name": "3.{expr: 'has(TestAllTypes{single_bool: false}.single_bool)', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "has(TestAllTypes{standalone_enum: 0}.standalone_enum)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[4._expr___has_TestAllTypes_standalone_enum__0_.standalone_enum__,_expected__VERIFIED_]",
+   "name": "4.{expr: 'has(TestAllTypes{standalone_enum: 0}.standalone_enum)', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 0} != TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[5._expr___TestAllTypes__cel.expr.conformance.proto2.int32_ext___0___=_TestAllTypes___,_expected__VERIFIED_]",
+   "name": "5.{expr: 'TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 0} != TestAllTypes{}', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [TestAllTypes{}, null]}.`cel.expr.conformance.proto2.repeated_test_all_types` == [TestAllTypes{}] && TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [null]} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[6._expr___TestAllTypes__cel.expr.conformance.proto2.repeated_test_all_types___[TestAllTypes_5856e3d9",
+   "name": "6.{expr: 'TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [TestAllTypes{}, null]}.`cel.expr.conformance.proto2.repeated_test_all_types` == [TestAllTypes{}] && TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [null]} == TestAllTypes{}', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "dyn_var != 1 || has(TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [dyn_var]}.`cel.expr.conformance.proto2.repeated_test_all_types`)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[7._expr___dyn_var__=_1____has_TestAllTypes__cel.expr.conformance.proto2.repeated_test_all_t_56fb5d3a",
+   "name": "7.{expr: 'dyn_var != 1 || has(TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [dyn_var]}.`cel.expr.conformance.proto2.repeated_test_all_types`)', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{standalone_enum: 1}.standalone_enum == 1 && (x in [0, 1, 2] ? TestAllTypes{standalone_enum: x}.standalone_enum == x : true) && TestAllTypes{repeated_nested_enum: [0, 1, 2]}.repeated_nested_enum == [0, 1, 2] && TestAllTypes{map_bool_enum: {true: 1}}.map_bool_enum == {true: 1} && TestAllTypes{null_value: 0}.null_value == 0 && test_all_types.standalone_enum != 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[8._expr___TestAllTypes_standalone_enum__1_.standalone_enum_==_1_____x_in_[0,_1,_2]___TestAl_b5f19f78",
+   "name": "8.{expr: 'TestAllTypes{standalone_enum: 1}.standalone_enum == 1 && (x in [0, 1, 2] ? TestAllTypes{standalone_enum: x}.standalone_enum == x : true) && TestAllTypes{repeated_nested_enum: [0, 1, 2]}.repeated_nested_enum == [0, 1, 2] && TestAllTypes{map_bool_enum: {true: 1}}.map_bool_enum == {true: 1} && TestAllTypes{null_value: 0}.null_value == 0 && test_all_types.standalone_enum != 2147483648', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 2147483647}.`cel.expr.conformance.proto2.int32_ext` == 2147483647 && TestAllTypes{`cel.expr.conformance.proto2.nested_enum_ext`: 1}.`cel.expr.conformance.proto2.nested_enum_ext` == 1 && TestAllTypes{?standalone_enum: optional.none()} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[9._expr___TestAllTypes__cel.expr.conformance.proto2.int32_ext___2147483647_._cel.expr.confo_a3698ce0",
+   "name": "9.{expr: 'TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 2147483647}.`cel.expr.conformance.proto2.int32_ext` == 2147483647 && TestAllTypes{`cel.expr.conformance.proto2.nested_enum_ext`: 1}.`cel.expr.conformance.proto2.nested_enum_ext` == 1 && TestAllTypes{?standalone_enum: optional.none()} == TestAllTypes{}', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "has(TestAllTypes{single_float: 1e-100}.single_float) && TestAllTypes{single_float: 1e-100}.single_float == 0.0 && TestAllTypes{standalone_enum: test_all_types.standalone_enum}.standalone_enum == test_all_types.standalone_enum"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[10._expr___has_TestAllTypes_single_float__1e-100_.single_float_____TestAllTypes_single_floa_f05a9222",
+   "name": "10.{expr: 'has(TestAllTypes{single_float: 1e-100}.single_float) && TestAllTypes{single_float: 1e-100}.single_float == 0.0 && TestAllTypes{standalone_enum: test_all_types.standalone_enum}.standalone_enum == test_all_types.standalone_enum', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{standalone_enum: 2147483648}.standalone_enum == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[11._expr___TestAllTypes_standalone_enum__2147483648_.standalone_enum_==_2147483648_,_expected__VIOLATED_]",
+   "name": "11.{expr: 'TestAllTypes{standalone_enum: 2147483648}.standalone_enum == 2147483648', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{repeated_nested_enum: [2147483648]}.repeated_nested_enum == [2147483648]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[12._expr___TestAllTypes_repeated_nested_enum__[2147483648]_.repeated_nested_enum_==_[2147483648]_,_expected__VIOLATED_]",
+   "name": "12.{expr: 'TestAllTypes{repeated_nested_enum: [2147483648]}.repeated_nested_enum == [2147483648]', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{map_bool_enum: {true: 2147483648}}.map_bool_enum == {true: 2147483648}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[13._expr___TestAllTypes_map_bool_enum___true__2147483648__.map_bool_enum_==__true__2147483648__,_expected__VIOLATED_]",
+   "name": "13.{expr: 'TestAllTypes{map_bool_enum: {true: 2147483648}}.map_bool_enum == {true: 2147483648}', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 2147483648}.`cel.expr.conformance.proto2.int32_ext` == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[14._expr___TestAllTypes__cel.expr.conformance.proto2.int32_ext___2147483648_._cel.expr.conf_d03acab7",
+   "name": "14.{expr: 'TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 2147483648}.`cel.expr.conformance.proto2.int32_ext` == 2147483648', expected: VIOLATED}"
+  },
+  {
+   "args": {
+    "expected": "VIOLATED",
+    "expr": "TestAllTypes{map_int32_enum: {2147483648: 99}} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2FieldsAndExtensions_isExact[15._expr___TestAllTypes_map_int32_enum___2147483648__99___==_TestAllTypes___,_expected__VIOLATED_]",
+   "name": "15.{expr: 'TestAllTypes{map_int32_enum: {2147483648: 99}} == TestAllTypes{}', expected: VIOLATED}"
+  }
+ ],
+ "isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive": [
+  {
+   "args": {
+    "value": "TestAllTypes{standalone_enum: 99}.standalone_enum == 99"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[1.TestAllTypes_standalone_enum__99_.standalone_enum_==_99]",
+   "name": "TestAllTypes{standalone_enum: 99}.standalone_enum == 99"
+  },
+  {
+   "args": {
+    "value": "x >= -2147483648 && x <= 2147483647 ? TestAllTypes{standalone_enum: x}.standalone_enum == x : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[2.x__=_-2147483648____x__=_2147483647___TestAllTypes_standalone_enum__x_.standalone_enum_==_x___true]",
+   "name": "x >= -2147483648 && x <= 2147483647 ? TestAllTypes{standalone_enum: x}.standalone_enum == x : true"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum == [99]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[3.TestAllTypes_repeated_nested_enum__[99]_.repeated_nested_enum_==_[99]]",
+   "name": "TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum == [99]"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_bool_enum: {true: 99}}.map_bool_enum == {true: 99}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[4.TestAllTypes_map_bool_enum___true__99__.map_bool_enum_==__true__99_]",
+   "name": "TestAllTypes{map_bool_enum: {true: 99}}.map_bool_enum == {true: 99}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{null_value: 99}.null_value == 99"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[5.TestAllTypes_null_value__99_.null_value_==_99]",
+   "name": "TestAllTypes{null_value: 99}.null_value == 99"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{`cel.expr.conformance.proto2.nested_enum_ext`: 99}.`cel.expr.conformance.proto2.nested_enum_ext` == 99"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[6.TestAllTypes__cel.expr.conformance.proto2.nested_enum_ext___99_._cel.expr.conformance.proto2.nested_enum_ext__==_99]",
+   "name": "TestAllTypes{`cel.expr.conformance.proto2.nested_enum_ext`: 99}.`cel.expr.conformance.proto2.nested_enum_ext` == 99"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{standalone_enum: test_all_types.`cel.expr.conformance.proto2.nested_enum_ext`}.standalone_enum == test_all_types.`cel.expr.conformance.proto2.nested_enum_ext`"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[7.TestAllTypes_standalone_enum__test_all_types._cel.expr.conformance.proto2.nested__74f0d6d4",
+   "name": "TestAllTypes{standalone_enum: test_all_types.`cel.expr.conformance.proto2.nested_enum_ext`}.standalone_enum == test_all_types.`cel.expr.conformance.proto2.nested_enum_ext`"
+  },
+  {
+   "args": {
+    "value": "test_all_types.standalone_enum in [0, 1, 2]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[8.test_all_types.standalone_enum_in_[0,_1,_2]]",
+   "name": "test_all_types.standalone_enum in [0, 1, 2]"
+  },
+  {
+   "args": {
+    "value": "dyn(test_all_types).standalone_enum in [0, 1, 2]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[9.dyn_test_all_types_.standalone_enum_in_[0,_1,_2]]",
+   "name": "dyn(test_all_types).standalone_enum in [0, 1, 2]"
+  },
+  {
+   "args": {
+    "value": "test_all_types.null_value == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[10.test_all_types.null_value_==_0]",
+   "name": "test_all_types.null_value == 0"
+  },
+  {
+   "args": {
+    "value": "size(test_all_types.repeated_nested_enum) == 0 || test_all_types.repeated_nested_enum[0] in [0, 1, 2]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[11.size_test_all_types.repeated_nested_enum__==_0____test_all_types.repeated_nested_enum[0]_in_[0,_1,_2]]",
+   "name": "size(test_all_types.repeated_nested_enum) == 0 || test_all_types.repeated_nested_enum[0] in [0, 1, 2]"
+  },
+  {
+   "args": {
+    "value": "!(true in test_all_types.map_bool_enum) || test_all_types.map_bool_enum[true] in [0, 1, 2]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[12.__true_in_test_all_types.map_bool_enum_____test_all_types.map_bool_enum[true]_in_[0,_1,_2]]",
+   "name": "!(true in test_all_types.map_bool_enum) || test_all_types.map_bool_enum[true] in [0, 1, 2]"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{standalone_enum: 99}.standalone_enum != 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[13.TestAllTypes_standalone_enum__99_.standalone_enum__=_0]",
+   "name": "TestAllTypes{standalone_enum: 99}.standalone_enum != 0"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum != [0]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_proto2UnknownClosedEnumValue_inconclusive[14.TestAllTypes_repeated_nested_enum__[99]_.repeated_nested_enum__=_[0]]",
+   "name": "TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum != [0]"
+  }
+ ],
+ "isAlwaysTrue_selectedContainerRoundTrips_isExact": [
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "size(test_all_types.repeated_float) <= 2 && test_all_types.repeated_float.all(f, f == f) ? TestAllTypes{repeated_float: test_all_types.repeated_float}.repeated_float == test_all_types.repeated_float : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_selectedContainerRoundTrips_isExact[1._expr___size_test_all_types.repeated_float___=_2____test_all_types.repeated_float.all_f_4a1b7139",
+   "name": "1.{expr: 'size(test_all_types.repeated_float) <= 2 && test_all_types.repeated_float.all(f, f == f) ? TestAllTypes{repeated_float: test_all_types.repeated_float}.repeated_float == test_all_types.repeated_float : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "size(test_all_types.map_int32_int64) <= 2 ? TestAllTypes{map_int32_int64: test_all_types.map_int32_int64}.map_int32_int64 == test_all_types.map_int32_int64 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_selectedContainerRoundTrips_isExact[2._expr___size_test_all_types.map_int32_int64___=_2___TestAllTypes_map_int32_int64__test__939b6f61",
+   "name": "2.{expr: 'size(test_all_types.map_int32_int64) <= 2 ? TestAllTypes{map_int32_int64: test_all_types.map_int32_int64}.map_int32_int64 == test_all_types.map_int32_int64 : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "size(test_all_types.map_bool_int32) <= 2 ? TestAllTypes{map_bool_int32: test_all_types.map_bool_int32}.map_bool_int32 == test_all_types.map_bool_int32 : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_selectedContainerRoundTrips_isExact[3._expr___size_test_all_types.map_bool_int32___=_2___TestAllTypes_map_bool_int32__test_al_f8a92eb5",
+   "name": "3.{expr: 'size(test_all_types.map_bool_int32) <= 2 ? TestAllTypes{map_bool_int32: test_all_types.map_bool_int32}.map_bool_int32 == test_all_types.map_bool_int32 : true', expected: VERIFIED}"
+  },
+  {
+   "args": {
+    "expected": "VERIFIED",
+    "expr": "size(test_all_types.map_int32_int64_wrapper) <= 2 ? !(0 in test_all_types.map_int32_int64_wrapper) || test_all_types.map_int32_int64_wrapper[0] != null : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_selectedContainerRoundTrips_isExact[4._expr___size_test_all_types.map_int32_int64_wrapper___=_2_____0_in_test_all_types.map_i_d48b6d96",
+   "name": "4.{expr: 'size(test_all_types.map_int32_int64_wrapper) <= 2 ? !(0 in test_all_types.map_int32_int64_wrapper) || test_all_types.map_int32_int64_wrapper[0] != null : true', expected: VERIFIED}"
+  }
+ ],
+ "isAlwaysTrue_unmodeledMessageHasOrOptionalSelect_returnsInconclusive": [
+  {
+   "args": {
+    "value": "type(dyn_var) in [int, uint, double, bool, string, bytes, list, map, type, null_type, google.protobuf.Timestamp, google.protobuf.Duration, optional_type] || has(dyn_var.bb) || !has(dyn_var.bb)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unmodeledMessageHasOrOptionalSelect_returnsInconclusive[1.type_dyn_var__in_[int,_uint,_double,_bool,_string,_bytes,_list,_map_b4eb7545",
+   "name": "type(dyn_var) in [int, uint, double, bool, string, bytes, list, map, type, null_type, google.protobuf.Timestamp, google.protobuf.Duration, optional_type] || has(dyn_var.bb) || !has(dyn_var.bb)"
+  },
+  {
+   "args": {
+    "value": "type(dyn_var) in [int, uint, double, bool, string, bytes, list, map, type, null_type, google.protobuf.Timestamp, google.protobuf.Duration, optional_type] || type(dyn_var.?bb) == optional_type"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unmodeledMessageHasOrOptionalSelect_returnsInconclusive[2.type_dyn_var__in_[int,_uint,_double,_bool,_string,_bytes,_list,_map_98aa6546",
+   "name": "type(dyn_var) in [int, uint, double, bool, string, bytes, list, map, type, null_type, google.protobuf.Timestamp, google.protobuf.Duration, optional_type] || type(dyn_var.?bb) == optional_type"
+  }
+ ],
+ "isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive": [
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_string___dyn_1____a___.map_string_string_]",
+   "name": "has(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_string____a___dyn_1___.map_string_string_]",
+   "name": "has(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_string: {'a': dyn(TestAllTypes{})}}.map_string_string)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_string____a___dyn_TestAllTypes_____.map_string_string_]",
+   "name": "has(TestAllTypes{map_string_string: {'a': dyn(TestAllTypes{})}}.map_string_string)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_int64_int64: {dyn('a'): 2}}.map_int64_int64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_int64_int64___dyn__a____2__.map_int64_int64_]",
+   "name": "has(TestAllTypes{map_int64_int64: {dyn('a'): 2}}.map_int64_int64)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_int64_int64: {1: dyn('x')}}.map_int64_int64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_int64_int64___1__dyn__x____.map_int64_int64_]",
+   "name": "has(TestAllTypes{map_int64_int64: {1: dyn('x')}}.map_int64_int64)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_int64: {'a': dyn(TestAllTypes{})}}.map_string_int64)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_int64____a___dyn_TestAllTypes_____.map_string_int64_]",
+   "name": "has(TestAllTypes{map_string_int64: {'a': dyn(TestAllTypes{})}}.map_string_int64)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_bool_bool: {dyn('x'): true}}.map_bool_bool)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_bool_bool___dyn__x____true__.map_bool_bool_]",
+   "name": "has(TestAllTypes{map_bool_bool: {dyn('x'): true}}.map_bool_bool)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_bool_bool: {true: dyn('x')}}.map_bool_bool)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_bool_bool___true__dyn__x____.map_bool_bool_]",
+   "name": "has(TestAllTypes{map_bool_bool: {true: dyn('x')}}.map_bool_bool)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_double: {'a': dyn('x')}}.map_string_double)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_double____a___dyn__x____.map_string_double_]",
+   "name": "has(TestAllTypes{map_string_double: {'a': dyn('x')}}.map_string_double)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_any: {dyn(1): null}}.map_string_any)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_any___dyn_1___null__.map_string_any_]",
+   "name": "has(TestAllTypes{map_string_any: {dyn(1): null}}.map_string_any)"
+  },
+  {
+   "args": {
+    "value": "has(TestAllTypes{map_string_value: {dyn(1): 2}}.map_string_value)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_unverifiedProtobufContainerEntry_returnsInconclusive[has_TestAllTypes_map_string_value___dyn_1___2__.map_string_value_]",
+   "name": "has(TestAllTypes{map_string_value: {dyn(1): 2}}.map_string_value)"
+  }
+ ],
+ "isAlwaysTrue_withUnknownIdentifier_evaluatesToUnknown": [
+  {
+   "args": {
+    "value": "x == x"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_withUnknownIdentifier_evaluatesToUnknown[x_==_x]",
+   "name": "x == x"
+  },
+  {
+   "args": {
+    "value": "[x] == [x]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_withUnknownIdentifier_evaluatesToUnknown[[x]_==_[x]]",
+   "name": "[x] == [x]"
+  },
+  {
+   "args": {
+    "value": "{1: x} == {1: x}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_withUnknownIdentifier_evaluatesToUnknown[_1__x__==__1__x_]",
+   "name": "{1: x} == {1: x}"
+  },
+  {
+   "args": {
+    "value": "size(int_list) == 1 ? int_list.all(i, x == x) : true"
+   },
+   "golden": "CelVerifierZ3ImplTest.isAlwaysTrue_withUnknownIdentifier_evaluatesToUnknown[size_int_list__==_1___int_list.all_i,_x_==_x____true]",
+   "name": "size(int_list) == 1 ? int_list.all(i, x == x) : true"
+  }
+ ],
+ "isSatisfiable_anyContainerPastUnrollLimit_returnsInconclusive": [
+  {
+   "args": {
+    "value": "test_all_types.repeated_any == [1, 2, 3, 4, 5, optional.of(1)]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_anyContainerPastUnrollLimit_returnsInconclusive[test_all_types.repeated_any_==_[1,_2,_3,_4,_5,_optional.of_1_]]",
+   "name": "test_all_types.repeated_any == [1, 2, 3, 4, 5, optional.of(1)]"
+  },
+  {
+   "args": {
+    "value": "dyn_any_map == {'a': 1, 'b': 2, 'c': 3, 'd': 4, 'e': 5, 'f': optional.of(1)}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_anyContainerPastUnrollLimit_returnsInconclusive[dyn_any_map_==___a___1,__b___2,__c___3,__d___4,__e___5,__f___optional.of_1__]",
+   "name": "dyn_any_map == {'a': 1, 'b': 2, 'c': 3, 'd': 4, 'e': 5, 'f': optional.of(1)}"
+  }
+ ],
+ "isSatisfiable_exactFieldPastUnrollLimit_returnsViolated": [
+  {
+   "args": {
+    "value": "size(dyn_list) > 5 && type(TestAllTypes{repeated_int64: dyn_list}.repeated_int64[0]) == string"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_exactFieldPastUnrollLimit_returnsViolated[size_dyn_list____5____type_TestAllTypes_repeated_int64__dyn_list_.repeated_int64[0]__==_string]",
+   "name": "size(dyn_list) > 5 && type(TestAllTypes{repeated_int64: dyn_list}.repeated_int64[0]) == string"
+  },
+  {
+   "args": {
+    "value": "size(string_dyn_map) > 5 && 'a' in string_dyn_map && type(TestAllTypes{map_string_uint64: string_dyn_map}.map_string_uint64['a']) == string"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_exactFieldPastUnrollLimit_returnsViolated[size_string_dyn_map____5_____a__in_string_dyn_map____type_TestAllTypes_map_string__543ca623",
+   "name": "size(string_dyn_map) > 5 && 'a' in string_dyn_map && type(TestAllTypes{map_string_uint64: string_dyn_map}.map_string_uint64['a']) == string"
+  },
+  {
+   "args": {
+    "value": "size(dyn_int_map) > 5 && 0 in dyn_int_map && type(TestAllTypes{map_int32_int64: dyn_int_map}.map_int32_int64[0]) == string"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_exactFieldPastUnrollLimit_returnsViolated[size_dyn_int_map____5____0_in_dyn_int_map____type_TestAllTypes_map_int32_int64__dy_df173149",
+   "name": "size(dyn_int_map) > 5 && 0 in dyn_int_map && type(TestAllTypes{map_int32_int64: dyn_int_map}.map_int32_int64[0]) == string"
+  }
+ ],
+ "isSatisfiable_mapLiteralWithDynMapBeyondBmcLimit_inconclusive": [
+  {
+   "args": {
+    "value": "size(int_list) == 2 && dyn({?'a': optional.of(int_list)}) == dyn_map"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_mapLiteralWithDynMapBeyondBmcLimit_inconclusive[size_int_list__==_2____dyn____a___optional.of_int_list____==_dyn_map]",
+   "name": "size(int_list) == 2 && dyn({?'a': optional.of(int_list)}) == dyn_map"
+  },
+  {
+   "args": {
+    "value": "dyn(dyn_int_map) in [{1: 1, 2: dyn('not_an_int')}]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_mapLiteralWithDynMapBeyondBmcLimit_inconclusive[dyn_dyn_int_map__in_[_1__1,_2__dyn__not_an_int___]]",
+   "name": "dyn(dyn_int_map) in [{1: 1, 2: dyn('not_an_int')}]"
+  }
+ ],
+ "isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified": [
+  {
+   "args": {
+    "value": "proto.getExt(dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext) == 7"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified[1.proto.getExt_dyn_TestAllTypes__cel.expr.conformance.proto2.int32_ext_fad21ea3",
+   "name": "proto.getExt(dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext) == 7"
+  },
+  {
+   "args": {
+    "value": "proto.hasExt(dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified[2.proto.hasExt_dyn_TestAllTypes__cel.expr.conformance.proto2.int32_ext_52082ec5",
+   "name": "proto.hasExt(dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext)"
+  },
+  {
+   "args": {
+    "value": "proto.getExt(optional.of(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext).orValue(0) == 7"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified[3.proto.getExt_optional.of_TestAllTypes__cel.expr.conformance.proto2.i_ac101057",
+   "name": "proto.getExt(optional.of(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext).orValue(0) == 7"
+  },
+  {
+   "args": {
+    "value": "proto.hasExt(optional.of(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified[4.proto.hasExt_optional.of_TestAllTypes__cel.expr.conformance.proto2.i_369caf9b",
+   "name": "proto.hasExt(optional.of(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext)"
+  },
+  {
+   "args": {
+    "value": "proto.getExt(TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7})]}.`cel.expr.conformance.proto2.repeated_test_all_types`[?0], cel.expr.conformance.proto2.int32_ext).orValue(0) == 7"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified[5.proto.getExt_TestAllTypes__cel.expr.conformance.proto2.repeated_test_380a7dec",
+   "name": "proto.getExt(TestAllTypes{`cel.expr.conformance.proto2.repeated_test_all_types`: [dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7})]}.`cel.expr.conformance.proto2.repeated_test_all_types`[?0], cel.expr.conformance.proto2.int32_ext).orValue(0) == 7"
+  },
+  {
+   "args": {
+    "value": "proto.getExt(TestAllTypes{map_string_string: {'a': dyn('ok')}, `cel.expr.conformance.proto2.int32_ext`: 7}, cel.expr.conformance.proto2.int32_ext) == 7"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2DynamicAndOptionalExtensionRead_returnsVerified[6.proto.getExt_TestAllTypes_map_string_string____a___dyn__ok___,__cel._6626083e",
+   "name": "proto.getExt(TestAllTypes{map_string_string: {'a': dyn('ok')}, `cel.expr.conformance.proto2.int32_ext`: 7}, cel.expr.conformance.proto2.int32_ext) == 7"
+  }
+ ],
+ "isSatisfiable_proto2UnknownClosedEnumValue_inconclusive": [
+  {
+   "args": {
+    "value": "TestAllTypes{standalone_enum: 99}.standalone_enum == 99"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2UnknownClosedEnumValue_inconclusive[TestAllTypes_standalone_enum__99_.standalone_enum_==_99]",
+   "name": "TestAllTypes{standalone_enum: 99}.standalone_enum == 99"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{standalone_enum: 99}.standalone_enum == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2UnknownClosedEnumValue_inconclusive[TestAllTypes_standalone_enum__99_.standalone_enum_==_0]",
+   "name": "TestAllTypes{standalone_enum: 99}.standalone_enum == 0"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum == [0]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2UnknownClosedEnumValue_inconclusive[TestAllTypes_repeated_nested_enum__[99]_.repeated_nested_enum_==_[0]]",
+   "name": "TestAllTypes{repeated_nested_enum: [99]}.repeated_nested_enum == [0]"
+  },
+  {
+   "args": {
+    "value": "test_all_types.standalone_enum == 99"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2UnknownClosedEnumValue_inconclusive[test_all_types.standalone_enum_==_99]",
+   "name": "test_all_types.standalone_enum == 99"
+  },
+  {
+   "args": {
+    "value": "(x == 0 ? test_all_types : TestAllTypes{map_bool_string: {true: dyn_var}}).standalone_enum == 99"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_proto2UnknownClosedEnumValue_inconclusive[_x_==_0___test_all_types___TestAllTypes_map_bool_string___true__dyn_var___.standalone_enum_==_99]",
+   "name": "(x == 0 ? test_all_types : TestAllTypes{map_bool_string: {true: dyn_var}}).standalone_enum == 99"
+  }
+ ],
+ "isSatisfiable_runtimeConfirmed": [
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value'} == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[1.google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value___==_0]",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value'} == 0"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x2a'} == 42"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[2.google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value_,_value__b__x08_x2a___==_42]",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x2a'} == 42"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: dyn('x'), ?value: optional.none()} == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[3.google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value_,_value__dyn__x__,__value__optional.none____==_0]",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: dyn('x'), ?value: optional.none()} == 0"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{?type_url: optional.of('type.googleapis.com/google.protobuf.Int64Value'), ?value: optional.of(b'\\x08\\x2a')} == 42"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[4.google.protobuf.Any__type_url__optional.of__type.googleapis.com_google.protobuf.Int64Value__,__value__optional.of_b__x08_x2a____==_42]",
+   "name": "google.protobuf.Any{?type_url: optional.of('type.googleapis.com/google.protobuf.Int64Value'), ?value: optional.of(b'\\x08\\x2a')} == 42"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: '/google.protobuf.Int64Value'} == 0"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[5.google.protobuf.Any_type_url____google.protobuf.Int64Value___==_0]",
+   "name": "google.protobuf.Any{type_url: '/google.protobuf.Int64Value'} == 0"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_any: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x2a'}}.single_any == 42"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[6.TestAllTypes_single_any__google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value_,_value__b__x08_x2a___.single_any_==_42]",
+   "name": "TestAllTypes{single_any: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x2a'}}.single_any == 42"
+  },
+  {
+   "args": {
+    "value": "type(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x80\\x01'}) == int && google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x80\\x01'} != google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x81\\x01'}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[7.type_google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Int64Value_,_value__b__x08_x80_x0_f32f362f",
+   "name": "type(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x80\\x01'}) == int && google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x80\\x01'} != google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Int64Value', value: b'\\x08\\x81\\x01'}"
+  },
+  {
+   "args": {
+    "value": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'} > google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[8.google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Timestamp_,_value__b__x08_x80_x80_x80__2340d7ae",
+   "name": "google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'} > google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_any: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}.single_any > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[9.TestAllTypes_single_any__google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duration_,_va_557ce101",
+   "name": "TestAllTypes{single_any: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}.single_any > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{single_any: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}).single_any > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[10.dyn_TestAllTypes_single_any__google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duration_50b326fb",
+   "name": "dyn(TestAllTypes{single_any: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}).single_any > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "[google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}, 1][0] > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[11.[google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duration_,_value__b__x08_x80_x80_x80_419d08ff",
+   "name": "[google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}, 1][0] > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "{'a': google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}, 'b': 1}.a > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[12.__a___google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duration_,_value__b__x08_x80_x8_305128b2",
+   "name": "{'a': google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}, 'b': 1}.a > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_duration: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}.single_duration > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[13.TestAllTypes_single_duration__google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duratio_18622292",
+   "name": "TestAllTypes{single_duration: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}.single_duration > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{single_timestamp: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}.single_timestamp > google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[14.TestAllTypes_single_timestamp__google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Timest_fbee8333",
+   "name": "TestAllTypes{single_timestamp: google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}}.single_timestamp > google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "[duration(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'})][0] > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[15.[duration_google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duration_,_value__b__x08_x8_8e90d9d5",
+   "name": "[duration(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'})][0] > google.protobuf.Duration{seconds: 315576000000, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "[timestamp(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'})][0] > google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[16.[timestamp_google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Timestamp_,_value__b__x08__a1394d30",
+   "name": "[timestamp(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'})][0] > google.protobuf.Timestamp{seconds: 253402300799, nanos: 999999999}"
+  },
+  {
+   "args": {
+    "value": "(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'} - google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}) == timestamp(0)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[17._google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Timestamp_,_value__b__x08_x80_x80_x8_e92942d0",
+   "name": "(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Timestamp', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'} - google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}) == timestamp(0)"
+  },
+  {
+   "args": {
+    "value": "(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'} - google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}) == duration('0s')"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_runtimeConfirmed[18._google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.Duration_,_value__b__x08_x80_x80_x80_d4bdef26",
+   "name": "(google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'} - google.protobuf.Any{type_url: 'type.googleapis.com/google.protobuf.Duration', value: b'\\x08\\x80\\x80\\x80\\x80\\x80\\x10'}) == duration('0s')"
+  }
+ ],
+ "isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive": [
+  {
+   "args": {
+    "value": "test_all_types.repeated_int32 == [0, 0, 0, 0, 0, 2147483648]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[test_all_types.repeated_int32_==_[0,_0,_0,_0,_0,_2147483648]]",
+   "name": "test_all_types.repeated_int32 == [0, 0, 0, 0, 0, 2147483648]"
+  },
+  {
+   "args": {
+    "value": "(test_all_types.repeated_int32 + [1]) == [0, 0, 0, 0, 0, 2147483648, 1]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[_test_all_types.repeated_int32___[1]__==_[0,_0,_0,_0,_0,_2147483648,_1]]",
+   "name": "(test_all_types.repeated_int32 + [1]) == [0, 0, 0, 0, 0, 2147483648, 1]"
+  },
+  {
+   "args": {
+    "value": "test_all_types.repeated_float == [0.0, 0.0, 0.0, 0.0, 0.0, 0.1]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[test_all_types.repeated_float_==_[0.0,_0.0,_0.0,_0.0,_0.0,_0.1]]",
+   "name": "test_all_types.repeated_float == [0.0, 0.0, 0.0, 0.0, 0.0, 0.1]"
+  },
+  {
+   "args": {
+    "value": "test_all_types.map_int32_int64 == {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 2147483648: 0}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[test_all_types.map_int32_int64_==__0__0,_1__0,_2__0,_3__0,_4__0,_2147483648__0_]",
+   "name": "test_all_types.map_int32_int64 == {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 2147483648: 0}"
+  },
+  {
+   "args": {
+    "value": "test_all_types.map_string_float == {'a': 0.0, 'b': 0.0, 'c': 0.0, 'd': 0.0, 'e': 0.0, 'f': 0.1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[test_all_types.map_string_float_==___a___0.0,__b___0.0,__c___0.0,__d___0.0,__e___0.0,__f___0.1_]",
+   "name": "test_all_types.map_string_float == {'a': 0.0, 'b': 0.0, 'c': 0.0, 'd': 0.0, 'e': 0.0, 'f': 0.1}"
+  },
+  {
+   "args": {
+    "value": "{0: test_all_types.repeated_int32} == {0: [0, 0, 0, 0, 0, 2147483648]}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[_0__test_all_types.repeated_int32__==__0__[0,_0,_0,_0,_0,_2147483648]_]",
+   "name": "{0: test_all_types.repeated_int32} == {0: [0, 0, 0, 0, 0, 2147483648]}"
+  },
+  {
+   "args": {
+    "value": "{0: test_all_types.map_int32_int64} == {0: {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 2147483648: 0}}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[_0__test_all_types.map_int32_int64__==__0___0__0,_1__0,_2__0,_3__0,_4__0,_2147483648__0__]",
+   "name": "{0: test_all_types.map_int32_int64} == {0: {0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 2147483648: 0}}"
+  },
+  {
+   "args": {
+    "value": "{0: [0, 0, 0, 0, 0, 2147483648]} in [{0: test_all_types.repeated_int32}]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[_0__[0,_0,_0,_0,_0,_2147483648]__in_[_0__test_all_types.repeated_int32_]]",
+   "name": "{0: [0, 0, 0, 0, 0, 2147483648]} in [{0: test_all_types.repeated_int32}]"
+  },
+  {
+   "args": {
+    "value": "[int_list] == [[0, 0, 0, 0, 0, 2147483648]] && int_list == test_all_types.repeated_int32"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[[int_list]_==_[[0,_0,_0,_0,_0,_2147483648]]____int_list_==_test_all_types.repeated_int32]",
+   "name": "[int_list] == [[0, 0, 0, 0, 0, 2147483648]] && int_list == test_all_types.repeated_int32"
+  },
+  {
+   "args": {
+    "value": "test_all_types.repeated_int64_wrapper == [0, 0, 0, 0, 0, null]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_selectedContainerPastUnrollLimitLiteral_returnsInconclusive[test_all_types.repeated_int64_wrapper_==_[0,_0,_0,_0,_0,_null]]",
+   "name": "test_all_types.repeated_int64_wrapper == [0, 0, 0, 0, 0, null]"
+  }
+ ],
+ "isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed": [
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, calls to `@sortByAssociatedKeys`",
+    "expr": "type(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.map(k, k).sortBy(e, e)[0]) == int"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[1._expr___type_TestAllTypes_map_string_string___dyn_1____a___.map_strin_a592be33",
+   "name": "1.{expr: \"type(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.map(k, k).sortBy(e, e)[0]) == int\", expectedSources: \"unverified protobuf container entry conversions, calls to `@sortByAssociatedKeys`\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, calls to `sort`",
+    "expr": "type([TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']].sort()[0]) == int"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[2._expr___type_[TestAllTypes_map_string_string____a___dyn_1___.map_stri_fdacafab",
+   "name": "2.{expr: \"type([TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']].sort()[0]) == int\", expectedSources: \"unverified protobuf container entry conversions, calls to `sort`\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "cel.bind(v, TestAllTypes{map_string_int64: {'a': dyn([0.0 / 0.0])}}.map_string_int64['a'], v != v)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[3._expr___cel.bind_v,_TestAllTypes_map_string_int64____a___dyn_[0.0___0_e571d6b2",
+   "name": "3.{expr: \"cel.bind(v, TestAllTypes{map_string_int64: {'a': dyn([0.0 / 0.0])}}.map_string_int64['a'], v != v)\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "TestAllTypes{map_string_string: {'a': dyn([1])}}.map_string_string['a'] == dyn([1u])"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[4._expr___TestAllTypes_map_string_string____a___dyn_[1]___.map_string_s_6afb2f6a",
+   "name": "4.{expr: \"TestAllTypes{map_string_string: {'a': dyn([1])}}.map_string_string['a'] == dyn([1u])\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "TestAllTypes{map_string_string: {'a': dyn(1.0)}}.map_string_string == {'a': TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[5._expr___TestAllTypes_map_string_string____a___dyn_1.0___.map_string_s_861688dd",
+   "name": "5.{expr: \"TestAllTypes{map_string_string: {'a': dyn(1.0)}}.map_string_string == {'a': TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']}\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "dyn([1]) in [TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string['a']]"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[6._expr___dyn_[1]__in_[TestAllTypes_map_string_string____a___dyn_[1.0]__cb5c77e",
+   "name": "6.{expr: \"dyn([1]) in [TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string['a']]\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "optional.of(TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string['a']) == optional.of(dyn([1]))"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[7._expr___optional.of_TestAllTypes_map_string_string____a___dyn_[1.0]___5ef00394",
+   "name": "7.{expr: \"optional.of(TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string['a']) == optional.of(dyn([1]))\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string == {'a': dyn([1])}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[8._expr___TestAllTypes_map_string_string____a___dyn_[1.0]___.map_string_50bba1ff",
+   "name": "8.{expr: \"TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string == {'a': dyn([1])}\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  },
+  {
+   "args": {
+    "expectedSources": "unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn",
+    "expr": "{'a': TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string['a']} == {'a': dyn([1])}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerMultipleSources_confirmed[9._expr_____a___TestAllTypes_map_string_string____a___dyn_[1.0]___.map__ad3f6fef",
+   "name": "9.{expr: \"{'a': TestAllTypes{map_string_string: {'a': dyn([1.0])}}.map_string_string['a']} == {'a': dyn([1])}\", expectedSources: \"unverified protobuf container entry conversions, comparisons of lists, maps or optionals typed dyn\"}"
+  }
+ ],
+ "isSatisfiable_unverifiedProtobufContainerValueRead_confirmed": [
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[1.dyn_TestAllTypes_map_string_string____a___dyn_1___.map_string_string__==___a___1_]",
+   "name": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn_var == 1 && size(TestAllTypes{map_string_string: {'a': dyn_var}}.map_string_string) == 1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[2.dyn_var_==_1____size_TestAllTypes_map_string_string____a___dyn_var__.map_string_string__==_1]",
+   "name": "dyn_var == 1 && size(TestAllTypes{map_string_string: {'a': dyn_var}}.map_string_string) == 1"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}).map_string_string == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[3.dyn_TestAllTypes_map_string_string____a___dyn_1____.map_string_string_==___a___1_]",
+   "name": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}).map_string_string == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']) == 1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[4.dyn_TestAllTypes_map_string_string____a___dyn_1___.map_string_string[_a_]__==_1]",
+   "name": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']) == 1"
+  },
+  {
+   "args": {
+    "value": "dyn('x') in TestAllTypes{map_int64_int64: {dyn('x'): 2}}.map_int64_int64"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[5.dyn__x___in_TestAllTypes_map_int64_int64___dyn__x____2__.map_int64_int64]",
+   "name": "dyn('x') in TestAllTypes{map_int64_int64: {dyn('x'): 2}}.map_int64_int64"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(t, dyn(t.map_string_string) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[6.[TestAllTypes_map_string_string____a___dyn_1___].exists_t,_dyn_t.map_string_string__==___a___1__]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(t, dyn(t.map_string_string) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string].exists(m, dyn(m['a']) == 1)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[7.[TestAllTypes_map_string_string____a___dyn_1___.map_string_string].exists_m,_dyn_m[_a_]__==_1_]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string].exists(m, dyn(m['a']) == 1)"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].all(t, dyn(t.map_string_string['a']) == 1)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[8.[TestAllTypes_map_string_string____a___dyn_1___].all_t,_dyn_t.map_string_string[_a_]__==_1_]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].all(t, dyn(t.map_string_string['a']) == 1)"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].map(t, dyn(t.map_string_string))[0] == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[9.[TestAllTypes_map_string_string____a___dyn_1___].map_t,_dyn_t.map_string_string__[0]_==___a___1_]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].map(t, dyn(t.map_string_string))[0] == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_int64: {'a': dyn('str')}}.map_string_int64].exists(m, dyn(m) == {'a': 'str'})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[10.[TestAllTypes_map_string_int64____a___dyn__str____.map_string_int64].exists_m,_dyn_m__==___a____str___]",
+   "name": "[TestAllTypes{map_string_int64: {'a': dyn('str')}}.map_string_int64].exists(m, dyn(m) == {'a': 'str'})"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(t, dyn(t.?map_string_string.orValue({})) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[11.[TestAllTypes_map_string_string____a___dyn_1___].exists_t,_dyn_t._map_string_string.orValue______==___a___1__]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(t, dyn(t.?map_string_string.orValue({})) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(i, t, i == 0 && dyn(t.map_string_string) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[12.[TestAllTypes_map_string_string____a___dyn_1___].exists_i,_t,_i_==_0____dyn_t.map_string_string__==___a___1__]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(i, t, i == 0 && dyn(t.map_string_string) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "{'k': TestAllTypes{map_string_string: {'a': dyn(1)}}}.exists(k, v, dyn(v.map_string_string) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[13.__k___TestAllTypes_map_string_string____a___dyn_1____.exists_k,_v,_dyn_v.map_string_string__==___a___1__]",
+   "name": "{'k': TestAllTypes{map_string_string: {'a': dyn(1)}}}.exists(k, v, dyn(v.map_string_string) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].map(t, t).exists(u, dyn(u.map_string_string) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[14.[TestAllTypes_map_string_string____a___dyn_1___].map_t,_t_.exists_u,_dyn_u.map_string_string__==___a___1__]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].map(t, t).exists(u, dyn(u.map_string_string) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "(b ? {'k': TestAllTypes{map_string_string: {'a': dyn(1)}}} : {'k': TestAllTypes{}}).exists(k, v, dyn(v.map_string_string) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[15._b_____k___TestAllTypes_map_string_string____a___dyn_1_________k___TestAll_86be1489",
+   "name": "(b ? {'k': TestAllTypes{map_string_string: {'a': dyn(1)}}} : {'k': TestAllTypes{}}).exists(k, v, dyn(v.map_string_string) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].map(t, t).map(u, dyn(u.map_string_string))[0] == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[16.[TestAllTypes_map_string_string____a___dyn_1___].map_t,_t_.map_u,_dyn_u.map_string_string__[0]_==___a___1_]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].map(t, t).map(u, dyn(u.map_string_string))[0] == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn([?optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}})][0].map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[17.dyn_[_optional.of_TestAllTypes_map_string_string____a___dyn_1____][0].map_string_string__==___a___1_]",
+   "name": "dyn([?optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}})][0].map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn({?'k': optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}})}['k'].map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[18.dyn____k___optional.of_TestAllTypes_map_string_string____a___dyn_1_____[_k_].map_string_string__==___a___1_]",
+   "name": "dyn({?'k': optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}})}['k'].map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(([TestAllTypes{map_string_string: {'a': dyn(1)}}] + [])[0].map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[19.dyn__[TestAllTypes_map_string_string____a___dyn_1___]___[]_[0].map_string_string__==___a___1_]",
+   "name": "dyn(([TestAllTypes{map_string_string: {'a': dyn(1)}}] + [])[0].map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}}).value().map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[20.dyn_optional.of_TestAllTypes_map_string_string____a___dyn_1____.value__.map_string_string__==___a___1_]",
+   "name": "dyn(optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}}).value().map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(optional.none().or(optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}})).value().map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[21.dyn_optional.none__.or_optional.of_TestAllTypes_map_string_string____a___d_cb7c47bf",
+   "name": "dyn(optional.none().or(optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}})).value().map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}}).orValue(TestAllTypes{}).map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[22.dyn_optional.of_TestAllTypes_map_string_string____a___dyn_1____.orValue_Te_4efead96",
+   "name": "dyn(optional.of(TestAllTypes{map_string_string: {'a': dyn(1)}}).orValue(TestAllTypes{}).map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn((b ? [TestAllTypes{map_string_string: {'a': dyn(1)}}] : []).map(t, t)[0].map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[23.dyn__b___[TestAllTypes_map_string_string____a___dyn_1___]___[]_.map_t,_t_[0].map_string_string__==___a___1_]",
+   "name": "dyn((b ? [TestAllTypes{map_string_string: {'a': dyn(1)}}] : []).map(t, t)[0].map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{?map_string_string: optional.of({'a': dyn(1)})}.map_string_string) == {'a': 1}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[24.dyn_TestAllTypes__map_string_string__optional.of___a___dyn_1____.map_string_string__==___a___1_]",
+   "name": "dyn(TestAllTypes{?map_string_string: optional.of({'a': dyn(1)})}.map_string_string) == {'a': 1}"
+  },
+  {
+   "args": {
+    "value": "dyn(dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}).map_string_string)['a'] == 1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[25.dyn_dyn_TestAllTypes_map_string_string____a___dyn_1____.map_string_string_[_a_]_==_1]",
+   "name": "dyn(dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}).map_string_string)['a'] == 1"
+  },
+  {
+   "args": {
+    "value": "type(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.map(k, k)[0]) == int"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[26.type_TestAllTypes_map_string_string___dyn_1____a___.map_string_string.map_k,_k_[0]__==_int]",
+   "name": "type(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.map(k, k)[0]) == int"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.exists(k, type([k][0]) == int)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[27.TestAllTypes_map_string_string___dyn_1____a___.map_string_string.exists_k,_type_[k][0]__==_int_]",
+   "name": "TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.exists(k, type([k][0]) == int)"
+  },
+  {
+   "args": {
+    "value": "type(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.transformList(k, v, k)[0]) == int"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[28.type_TestAllTypes_map_string_string___dyn_1____a___.map_string_string.transformList_k,_v,_k_[0]__==_int]",
+   "name": "type(TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.transformList(k, v, k)[0]) == int"
+  },
+  {
+   "args": {
+    "value": "cel.bind(m, TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string, type(m.map(k, k)[0]) == int)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[29.cel.bind_m,_TestAllTypes_map_string_string___dyn_1____a___.map_string_string,_type_m.map_k,_k_[0]__==_int_]",
+   "name": "cel.bind(m, TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string, type(m.map(k, k)[0]) == int)"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.exists(k, v, type({'x': k}['x']) == int)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[30.TestAllTypes_map_string_string___dyn_1____a___.map_string_string.exists_k,_v,_type___x___k_[_x_]__==_int_]",
+   "name": "TestAllTypes{map_string_string: {dyn(1): 'a'}}.map_string_string.exists(k, v, type({'x': k}['x']) == int)"
+  },
+  {
+   "args": {
+    "value": "{dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']): 0}.exists(k, type([k][0]) == int)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[31._dyn_TestAllTypes_map_string_string____a___dyn_1___.map_string_string[_a_]___0_.exists_k,_type_[k][0]__==_int_]",
+   "name": "{dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']): 0}.exists(k, type([k][0]) == int)"
+  },
+  {
+   "args": {
+    "value": "size(TestAllTypes{map_string_string: {'a': dyn([1, 2])}}.map_string_string['a']) == 2"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[32.size_TestAllTypes_map_string_string____a___dyn_[1,_2]___.map_string_string[_a_]__==_2]",
+   "name": "size(TestAllTypes{map_string_string: {'a': dyn([1, 2])}}.map_string_string['a']) == 2"
+  },
+  {
+   "args": {
+    "value": "size([TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']]) == 1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[33.size_[TestAllTypes_map_string_string____a___dyn_1___.map_string_string[_a_]]__==_1]",
+   "name": "size([TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a']]) == 1"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a'] < TestAllTypes{map_string_string: {'a': dyn(2)}}.map_string_string['a']"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[34.TestAllTypes_map_string_string____a___dyn_1___.map_string_string[_a_]___Te_edf2431c",
+   "name": "TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a'] < TestAllTypes{map_string_string: {'a': dyn(2)}}.map_string_string['a']"
+  },
+  {
+   "args": {
+    "value": "int(TestAllTypes{map_string_string: {'a': dyn(42)}}.map_string_string['a']) == 42"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[35.int_TestAllTypes_map_string_string____a___dyn_42___.map_string_string[_a_]__==_42]",
+   "name": "int(TestAllTypes{map_string_string: {'a': dyn(42)}}.map_string_string['a']) == 42"
+  },
+  {
+   "args": {
+    "value": "cel.bind(v, TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a'], dyn(v + v) == 2)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[36.cel.bind_v,_TestAllTypes_map_string_string____a___dyn_1___.map_string_string[_a_],_dyn_v___v__==_2_]",
+   "name": "cel.bind(v, TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a'], dyn(v + v) == 2)"
+  },
+  {
+   "args": {
+    "value": "cel.bind(v, TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a'], v == v)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[37.cel.bind_v,_TestAllTypes_map_string_string____a___dyn_1___.map_string_string[_a_],_v_==_v_]",
+   "name": "cel.bind(v, TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string['a'], v == v)"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_string_string: {'a': dyn(1.0)}}.map_string_string == {'a': dyn(1)}"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedProtobufContainerValueRead_confirmed[38.TestAllTypes_map_string_string____a___dyn_1.0___.map_string_string_==___a___dyn_1__]",
+   "name": "TestAllTypes{map_string_string: {'a': dyn(1.0)}}.map_string_string == {'a': dyn(1)}"
+  }
+ ],
+ "isSatisfiable_unverifiedTailPastUnrollLimit_returnsInconclusive": [
+  {
+   "args": {
+    "value": "cel.bind(m, {'a': 'x', 'b': 'x', 'c': 'x', 'd': 'x', 'e': 'x', 'f': dyn(1)}, type(TestAllTypes{map_string_string: m}.map_string_string['f']) == int)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedTailPastUnrollLimit_returnsInconclusive[1.cel.bind_m,___a____x_,__b____x_,__c____x_,__d____x_,__e____x_,__f___dyn__c58130de",
+   "name": "cel.bind(m, {'a': 'x', 'b': 'x', 'c': 'x', 'd': 'x', 'e': 'x', 'f': dyn(1)}, type(TestAllTypes{map_string_string: m}.map_string_string['f']) == int)"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_string_string: dyn({'a': 'x', 'b': 'x', 'c': 'x', 'd': 'x', 'e': 'x', 'f': 1})}.map_string_string['f']) == 1"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedTailPastUnrollLimit_returnsInconclusive[2.dyn_TestAllTypes_map_string_string__dyn___a____x_,__b____x_,__c____x_,___f466f894",
+   "name": "dyn(TestAllTypes{map_string_string: dyn({'a': 'x', 'b': 'x', 'c': 'x', 'd': 'x', 'e': 'x', 'f': 1})}.map_string_string['f']) == 1"
+  }
+ ],
+ "isSatisfiable_unverifiedUnmodeledMessageSelect_reportsUnmodeledMessageSource": [
+  {
+   "args": {
+    "value": "TestAllTypes{repeated_nested_message: [dyn_var]}.repeated_nested_message[0].bb == 2147483648"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedUnmodeledMessageSelect_reportsUnmodeledMessageSource[TestAllTypes_repeated_nested_message__[dyn_var]_.repeated_nested_message[0].bb_==_2147483648]",
+   "name": "TestAllTypes{repeated_nested_message: [dyn_var]}.repeated_nested_message[0].bb == 2147483648"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{repeated_nested_message: [dyn_var]}.repeated_nested_message[0].?bb == optional.of(2147483648)"
+   },
+   "golden": "CelVerifierZ3ImplTest.isSatisfiable_unverifiedUnmodeledMessageSelect_reportsUnmodeledMessageSource[TestAllTypes_repeated_nested_message__[dyn_var]_.repeated_nes_f173d5b4",
+   "name": "TestAllTypes{repeated_nested_message: [dyn_var]}.repeated_nested_message[0].?bb == optional.of(2147483648)"
+  }
+ ],
+ "isValidScalar_unboundedTimes_enforcesExactJavaRange": [
+  {
+   "args": {
+    "expected": "SATISFIABLE",
+    "kind": "TIMESTAMP",
+    "nanos": "-31557014167219200000000000"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__TIMESTAMP,_nanos___-31557014167219200000000000_,_expected__SATISFIABLE_]",
+   "name": "1.{kind: TIMESTAMP, nanos: '-31557014167219200000000000', expected: SATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "UNSATISFIABLE",
+    "kind": "TIMESTAMP",
+    "nanos": "-31557014167219200000000001"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__TIMESTAMP,_nanos___-31557014167219200000000001_,_expected__UNSATISFIABLE_]",
+   "name": "2.{kind: TIMESTAMP, nanos: '-31557014167219200000000001', expected: UNSATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "SATISFIABLE",
+    "kind": "TIMESTAMP",
+    "nanos": "31556889864403199999999999"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__TIMESTAMP,_nanos___31556889864403199999999999_,_expected__SATISFIABLE_]",
+   "name": "3.{kind: TIMESTAMP, nanos: '31556889864403199999999999', expected: SATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "UNSATISFIABLE",
+    "kind": "TIMESTAMP",
+    "nanos": "31556889864403200000000000"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__TIMESTAMP,_nanos___31556889864403200000000000_,_expected__UNSATISFIABLE_]",
+   "name": "4.{kind: TIMESTAMP, nanos: '31556889864403200000000000', expected: UNSATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "SATISFIABLE",
+    "kind": "DURATION",
+    "nanos": "-9223372036854775808000000000"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__DURATION,_nanos___-9223372036854775808000000000_,_expected__SATISFIABLE_]",
+   "name": "5.{kind: DURATION, nanos: '-9223372036854775808000000000', expected: SATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "UNSATISFIABLE",
+    "kind": "DURATION",
+    "nanos": "-9223372036854775808000000001"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__DURATION,_nanos___-9223372036854775808000000001_,_expected__UNSATISFIABLE_]",
+   "name": "6.{kind: DURATION, nanos: '-9223372036854775808000000001', expected: UNSATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "SATISFIABLE",
+    "kind": "DURATION",
+    "nanos": "9223372036854775807999999999"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__DURATION,_nanos___9223372036854775807999999999_,_expected__SATISFIABLE_]",
+   "name": "7.{kind: DURATION, nanos: '9223372036854775807999999999', expected: SATISFIABLE}"
+  },
+  {
+   "args": {
+    "expected": "UNSATISFIABLE",
+    "kind": "DURATION",
+    "nanos": "9223372036854775808000000000"
+   },
+   "golden": "CelVerifierZ3ImplTest.isValidScalar_unboundedTimes_enforcesExactJavaRange[_kind__DURATION,_nanos___9223372036854775808000000000_,_expected__UNSATISFIABLE_]",
+   "name": "8.{kind: DURATION, nanos: '9223372036854775808000000000', expected: UNSATISFIABLE}"
+  }
+ ],
+ "setTimeout_invalidDuration_throws": [
+  {
+   "args": {
+    "value": "0"
+   },
+   "golden": "CelVerifierZ3ImplTest.setTimeout_invalidDuration_throws[timeoutSeconds=0]",
+   "name": "0"
+  },
+  {
+   "args": {
+    "value": "-1"
+   },
+   "golden": "CelVerifierZ3ImplTest.setTimeout_invalidDuration_throws[timeoutSeconds=-1]",
+   "name": "-1"
+  }
+ ],
+ "undeclaredStructType_throws": [
+  {
+   "args": {
+    "value": "has(TestAllTypes{single_bool: true}.single_bool)"
+   },
+   "golden": "CelVerifierZ3ImplTest.undeclaredStructType_throws[has_TestAllTypes_single_bool__true_.single_bool_]",
+   "name": "has(TestAllTypes{single_bool: true}.single_bool)"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{} == TestAllTypes{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.undeclaredStructType_throws[TestAllTypes___==_TestAllTypes__]",
+   "name": "TestAllTypes{} == TestAllTypes{}"
+  }
+ ],
+ "verifyEquivalence_mixedApproximateAndExactUnknown_omitsUnknownOriginSource": [
+  {
+   "args": {
+    "exprA": "a && zero(x) == zero(x)",
+    "exprB": "a"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_mixedApproximateAndExactUnknown_omitsUnknownOriginSource[_exprA___a____zero_x__==_zero_x__,_exprB___a__]",
+   "name": "1.{exprA: 'a && zero(x) == zero(x)', exprB: 'a'}"
+  },
+  {
+   "args": {
+    "exprA": "a",
+    "exprB": "a && zero(x) == zero(x)"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_mixedApproximateAndExactUnknown_omitsUnknownOriginSource[_exprA___a_,_exprB___a____zero_x__==_zero_x___]",
+   "name": "2.{exprA: 'a', exprB: 'a && zero(x) == zero(x)'}"
+  }
+ ],
+ "verifyEquivalence_nullInProtobufContainer_notEquivalentToError": [
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{repeated_int64: dyn([null])})"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_nullInProtobufContainer_notEquivalentToError[dyn_TestAllTypes_repeated_int64__dyn_[null]___]",
+   "name": "dyn(TestAllTypes{repeated_int64: dyn([null])})"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_string_int64: dyn({'a': null})})"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_nullInProtobufContainer_notEquivalentToError[dyn_TestAllTypes_map_string_int64__dyn___a___null____]",
+   "name": "dyn(TestAllTypes{map_string_int64: dyn({'a': null})})"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{repeated_struct: dyn([null])})"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_nullInProtobufContainer_notEquivalentToError[dyn_TestAllTypes_repeated_struct__dyn_[null]___]",
+   "name": "dyn(TestAllTypes{repeated_struct: dyn([null])})"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_bool_int64_wrapper: {dyn(1): null}})"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_nullInProtobufContainer_notEquivalentToError[dyn_TestAllTypes_map_bool_int64_wrapper___dyn_1___null___]",
+   "name": "dyn(TestAllTypes{map_bool_int64_wrapper: {dyn(1): null}})"
+  }
+ ],
+ "verifyEquivalence_proto2DynamicOrOptionalExtensionVsError_returnsViolated": [
+  {
+   "args": {
+    "exprA": "proto.getExt(optional.of(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext)",
+    "exprB": "optional.of(1 / 0)"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_proto2DynamicOrOptionalExtensionVsError_returnsViolated[1._exprA___proto.getExt_optional.of_TestAllTypes__cel.expr.confo_9eea6d6f",
+   "name": "1.{exprA: 'proto.getExt(optional.of(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext)', exprB: 'optional.of(1 / 0)'}"
+  },
+  {
+   "args": {
+    "exprA": "dyn(proto.getExt(dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext))",
+    "exprB": "dyn(1 / 0)"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_proto2DynamicOrOptionalExtensionVsError_returnsViolated[2._exprA___dyn_proto.getExt_dyn_TestAllTypes__cel.expr.conforman_66c47ee9",
+   "name": "2.{exprA: 'dyn(proto.getExt(dyn(TestAllTypes{`cel.expr.conformance.proto2.int32_ext`: 7}), cel.expr.conformance.proto2.int32_ext))', exprB: 'dyn(1 / 0)'}"
+  }
+ ],
+ "verifyEquivalence_unknownStructEntry_notEquivalentToError": [
+  {
+   "args": {
+    "exprA": "TestAllTypes{?single_int64: opt_dyn_var, single_int64: dyn(1.5)}",
+    "exprB": "TestAllTypes{single_int64: dyn(1.5)}"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unknownStructEntry_notEquivalentToError[1._exprA___TestAllTypes__single_int64__opt_dyn_var,_single_int64__dyn_1.5___,_ex_956b306f",
+   "name": "1.{exprA: 'TestAllTypes{?single_int64: opt_dyn_var, single_int64: dyn(1.5)}', exprB: 'TestAllTypes{single_int64: dyn(1.5)}'}"
+  },
+  {
+   "args": {
+    "exprA": "google.protobuf.Any{type_url: unknown_var}",
+    "exprB": "google.protobuf.Any{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unknownStructEntry_notEquivalentToError[2._exprA___google.protobuf.Any_type_url__unknown_var__,_exprB___google.protobuf.Any____]",
+   "name": "2.{exprA: 'google.protobuf.Any{type_url: unknown_var}', exprB: 'google.protobuf.Any{}'}"
+  },
+  {
+   "args": {
+    "exprA": "google.protobuf.Any{value: unknown_var}",
+    "exprB": "google.protobuf.Any{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unknownStructEntry_notEquivalentToError[3._exprA___google.protobuf.Any_value__unknown_var__,_exprB___google.protobuf.Any____]",
+   "name": "3.{exprA: 'google.protobuf.Any{value: unknown_var}', exprB: 'google.protobuf.Any{}'}"
+  },
+  {
+   "args": {
+    "exprA": "google.protobuf.Any{type_url: \"type.googleapis.com/google.protobuf.Int64Value\", value: unknown_var}",
+    "exprB": "google.protobuf.Any{}"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unknownStructEntry_notEquivalentToError[4._exprA___google.protobuf.Any_type_url___type.googleapis.com_google.protobuf.In_41d6f001",
+   "name": "4.{exprA: 'google.protobuf.Any{type_url: \"type.googleapis.com/google.protobuf.Int64Value\", value: unknown_var}', exprB: 'google.protobuf.Any{}'}"
+  }
+ ],
+ "verifyEquivalence_unverifiedProtobufContainerValueRead_returnsInconclusive": [
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string)"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unverifiedProtobufContainerValueRead_returnsInconclusive[dyn_TestAllTypes_map_string_string____a___dyn_1___.map_string_string_]",
+   "name": "dyn(TestAllTypes{map_string_string: {'a': dyn(1)}}.map_string_string)"
+  },
+  {
+   "args": {
+    "value": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(t, dyn(t.map_string_string) == {'a': 1})"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unverifiedProtobufContainerValueRead_returnsInconclusive[[TestAllTypes_map_string_string____a___dyn_1___].exists_t,_dyn_t.map_string_string__==___a___1__]",
+   "name": "[TestAllTypes{map_string_string: {'a': dyn(1)}}].exists(t, dyn(t.map_string_string) == {'a': 1})"
+  },
+  {
+   "args": {
+    "value": "dyn(TestAllTypes{repeated_nested_message: [dyn(TestAllTypes{})]}.repeated_nested_message[0])"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unverifiedProtobufContainerValueRead_returnsInconclusive[dyn_TestAllTypes_repeated_nested_message__[dyn_TestAllTypes___]_.repeated_nested_message[0]_]",
+   "name": "dyn(TestAllTypes{repeated_nested_message: [dyn(TestAllTypes{})]}.repeated_nested_message[0])"
+  },
+  {
+   "args": {
+    "value": "TestAllTypes{map_string_string: {'a': dyn([1])}}.map_string_string['a'].size()"
+   },
+   "golden": "CelVerifierZ3ImplTest.verifyEquivalence_unverifiedProtobufContainerValueRead_returnsInconclusive[TestAllTypes_map_string_string____a___dyn_[1]___.map_string_string[_a_].size__]",
+   "name": "TestAllTypes{map_string_string: {'a': dyn([1])}}.map_string_string['a'].size()"
+  }
+ ]
+}

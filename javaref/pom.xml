@@ -106,6 +106,7 @@
         <configuration>
           <systemPropertyVariables>
             <smtdump.dir>${smtdump.dir}</smtdump.dir>
+            <smtdump.index>${smtdump.index}</smtdump.index>
             <z3log.test>${z3log.test}</z3log.test>
             <z3log.file>${z3log.file}</z3log.file>
           </systemPropertyVariables>

@@ -546,8 +546,109 @@ func (zc *zctx) learn(a C.Z3_ast, seen map[C.Z3_ast]bool) {
 // fromZ3 converts an AST Z3 produced into a term of the context.
 func (zc *zctx) fromZ3(a C.Z3_ast) (*smt.Term, error) {
 	zc.learn(a, map[C.Z3_ast]bool{})
-	s := C.GoString(C.Z3_ast_to_string(zc.z, a))
-	return zc.c.ParseTerm(s)
+	return zc.convert(a, map[C.Z3_ast]*smt.Term{})
+}
+
+// convert converts a node by node, sharing converted subterms: printing a
+// whole term can take exponential time, as Z3's printer doesn't always share
+// subterms. Leaves, quantifiers and applications of indexed functions it
+// doesn't know are printed and parsed.
+func (zc *zctx) convert(a C.Z3_ast, memo map[C.Z3_ast]*smt.Term) (*smt.Term, error) {
+	if t, ok := memo[a]; ok {
+		return t, nil
+	}
+	z := zc.z
+	var head *smt.SExpr
+	var n int
+	if C.Z3_get_ast_kind(z, a) == C.Z3_APP_AST {
+		app := C.Z3_to_app(z, a)
+		if n = int(C.Z3_get_app_num_args(z, app)); n > 0 {
+			head = zc.head(C.Z3_get_app_decl(z, app), a)
+		}
+	}
+	var t *smt.Term
+	var err error
+	if head == nil {
+		t, err = zc.c.ParseTerm(C.GoString(C.Z3_ast_to_string(z, a)))
+	} else {
+		app := C.Z3_to_app(z, a)
+		args := make([]*smt.Term, n)
+		for i := range args {
+			if args[i], err = zc.convert(C.Z3_get_app_arg(z, app, C.uint(i)), memo); err != nil {
+				return nil, err
+			}
+		}
+		if t, err = zc.c.BuildApp(head, args); err != nil {
+			t, err = zc.c.ParseTerm(C.GoString(C.Z3_ast_to_string(z, a)))
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	memo[a] = t
+	return t, nil
+}
+
+// head returns the function symbol of an application of d as Z3 prints it,
+// or nil if it isn't known.
+func (zc *zctx) head(d C.Z3_func_decl, a C.Z3_ast) *smt.SExpr {
+	z := zc.z
+	sym := func(s C.Z3_symbol) (string, bool) {
+		if C.Z3_get_symbol_kind(z, s) != C.Z3_STRING_SYMBOL {
+			return "", false
+		}
+		return C.GoString(C.Z3_get_symbol_string(z, s)), true
+	}
+	name, ok := sym(C.Z3_get_decl_name(z, d))
+	if !ok {
+		return nil
+	}
+	var src string
+	np := int(C.Z3_get_decl_num_parameters(z, d))
+	switch kind := C.Z3_get_decl_kind(z, d); {
+	case kind == C.Z3_OP_DT_IS:
+		if np != 1 || C.Z3_get_decl_parameter_kind(z, d, 0) != C.Z3_PARAMETER_FUNC_DECL {
+			return nil
+		}
+		cons, ok := sym(C.Z3_get_decl_name(z, C.Z3_get_decl_func_decl_parameter(z, d, 0)))
+		if !ok {
+			return nil
+		}
+		src = "(_ is " + quoteSymbol(cons) + ")"
+	case kind == C.Z3_OP_CONST_ARRAY:
+		src = "(as const " + C.GoString(C.Z3_sort_to_string(z, C.Z3_get_sort(z, a))) + ")"
+	case np == 0 || kind == C.Z3_OP_DT_CONSTRUCTOR || kind == C.Z3_OP_DT_ACCESSOR || kind == C.Z3_OP_UNINTERPRETED:
+		if alias, ok := printedNames[name]; ok {
+			name = alias
+		}
+		src = quoteSymbol(name)
+	default:
+		parts := []string{"_", quoteSymbol(name)}
+		for i := 0; i < np; i++ {
+			if C.Z3_get_decl_parameter_kind(z, d, C.uint(i)) != C.Z3_PARAMETER_INT {
+				return nil
+			}
+			parts = append(parts, strconv.Itoa(int(C.Z3_get_decl_int_parameter(z, d, C.uint(i)))))
+		}
+		src = "(" + strings.Join(parts, " ") + ")"
+	}
+	e, err := smt.ParseSExpr(src)
+	if err != nil {
+		return nil
+	}
+	return e
+}
+
+// printedNames are the SMT-LIB names of builtins whose Z3 names differ.
+var printedNames = map[string]string{"if": "ite"}
+
+func quoteSymbol(s string) string {
+	for _, r := range s {
+		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("~!@$%^&*_-+=<>.?/", r)) {
+			return "|" + s + "|"
+		}
+	}
+	return s
 }
 
 // Simplify implements smt.Backend.

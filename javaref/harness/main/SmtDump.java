@@ -35,6 +35,20 @@ public final class SmtDump {
       currentTest = currentTest.substring(0, 160) + "_" + Integer.toHexString(name.hashCode());
     }
     queryCounter = 0;
+    String index = System.getProperty("smtdump.index");
+    if (index != null && !index.isEmpty()) {
+      // Maps golden names back to test display names (for porting parameterized tests).
+      try {
+        Files.write(
+            Paths.get(index),
+            (currentTest + "\t" + name.replace("\\", "\\\\").replace("\n", "\\n") + "\n")
+                .getBytes(StandardCharsets.UTF_8),
+            StandardOpenOption.CREATE,
+            StandardOpenOption.APPEND);
+      } catch (IOException e) {
+        throw new UncheckedIOException(e);
+      }
+    }
     if (LOG_TEST != null && !LOG_TEST.isEmpty() && currentTest.equals(LOG_TEST)) {
       logOpen = com.microsoft.z3.Log.open(System.getProperty("z3log.file"));
     }

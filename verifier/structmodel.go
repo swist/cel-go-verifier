@@ -254,10 +254,7 @@ func (m *protoStructModel) newLiteral(name string) (structLiteral, bool) {
 }
 
 func (m *protoStructModel) fieldDescriptor(md protoreflect.MessageDescriptor, fieldKey string) protoreflect.FieldDescriptor {
-	if fd := md.Fields().ByName(protoreflect.Name(fieldKey)); fd != nil {
-		return fd
-	}
-	if fd := md.Fields().ByJSONName(fieldKey); fd != nil {
+	if fd := findFieldDescriptor(md, fieldKey); fd != nil {
 		return fd
 	}
 	panic(fmt.Errorf("missing descriptor for field %s.%s", md.FullName(), fieldKey))
@@ -466,10 +463,11 @@ func (m *protoStructModel) applyClosedEnum(fd protoreflect.FieldDescriptor, val,
 	}
 	unknownEnum := c.MkNot(MkOrFlattened(c, known...))
 	var defaultNumber int64
-	if fd.Cardinality() == protoreflect.Repeated {
-		defaultNumber = int64(vals.Get(0).Number())
+	// A field without an explicit default defaults to the enum's first value.
+	if dv := fd.DefaultEnumValue(); dv != nil && fd.Cardinality() != protoreflect.Repeated {
+		defaultNumber = int64(dv.Number())
 	} else {
-		defaultNumber = int64(fd.DefaultEnumValue().Number())
+		defaultNumber = int64(vals.Get(0).Number())
 	}
 	closedValid := c.MkBoolConst("!closed_enum_valid:" + string(fd.FullName()))
 	stripToDefault := c.MkBoolConst("!closed_enum_default:" + string(fd.FullName()))
@@ -506,7 +504,8 @@ func descriptorRule(fd protoreflect.FieldDescriptor) protoFieldRule {
 	case protoreflect.FloatKind:
 		return ruleFloat
 	case protoreflect.EnumKind:
-		if fd.Enum().IsClosed() {
+		// Like Java's legacyEnumFieldTreatedAsClosed, proto2 fields of open enums are closed.
+		if fd.Enum().IsClosed() || fd.ParentFile().Syntax() == protoreflect.Proto2 {
 			return ruleClosedEnum
 		}
 		return ruleInt32

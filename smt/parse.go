@@ -248,6 +248,24 @@ func (b *termBuilder) list(e *SExpr) (*Term, error) {
 	if err != nil {
 		return nil, err
 	}
+	return b.app(head, args)
+}
+
+// BuildApp applies the function head (a symbol or an indexed identifier,
+// as Z3 prints them) to args.
+func (c *Context) BuildApp(head *SExpr, args []*Term) (t *Term, err error) {
+	defer func() {
+		if r := recover(); r != nil {
+			t = nil
+			err = fmt.Errorf("smt: cannot apply %s: %v", head, r)
+		}
+	}()
+	b := &termBuilder{c: c}
+	return b.app(head, args)
+}
+
+func (b *termBuilder) app(head *SExpr, args []*Term) (*Term, error) {
+	c := b.c
 	if head.Kind == SList {
 		return b.indexedApp(head, args)
 	}

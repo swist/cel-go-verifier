@@ -24,6 +24,9 @@ func must(t *testing.T) func(verifier.Result, error) verifier.Result {
 	return func(r verifier.Result, err error) verifier.Result {
 		t.Helper()
 		if err != nil {
+			if diverges(t, err.Error()) {
+				t.SkipNow()
+			}
 			t.Fatal(err)
 		}
 		return r

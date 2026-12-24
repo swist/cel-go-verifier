@@ -84,7 +84,7 @@ func (p *ProtoTypeProvider) FieldType(message, field string) (FieldInfo, bool) {
 	if !ok {
 		return fi, true
 	}
-	fd := md.Fields().ByName(protoreflect.Name(field))
+	fd := findFieldDescriptor(md, field)
 	if fd == nil {
 		return fi, true
 	}
@@ -103,4 +103,23 @@ func (p *ProtoTypeProvider) FieldType(message, field string) (FieldInfo, bool) {
 		fi.IsEnum = true
 	}
 	return fi, true
+}
+
+// findFieldDescriptor returns the field of md named key, by name, JSON name
+// or as the full name of an extension, or nil.
+func findFieldDescriptor(md protoreflect.MessageDescriptor, key string) protoreflect.FieldDescriptor {
+	if fd := md.Fields().ByName(protoreflect.Name(key)); fd != nil {
+		return fd
+	}
+	if fd := md.Fields().ByJSONName(key); fd != nil {
+		return fd
+	}
+	xt, err := protoregistry.GlobalTypes.FindExtensionByName(protoreflect.FullName(key))
+	if err != nil {
+		return nil
+	}
+	if xd := xt.TypeDescriptor(); xd.ContainingMessage().FullName() == md.FullName() {
+		return xd
+	}
+	return nil
 }

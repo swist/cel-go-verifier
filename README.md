@@ -1,7 +1,7 @@
 # cel-go-verifier
 
 A Go port of [cel-java's verifier](https://github.com/google/cel-java/tree/main/verifier)
-(revision `a9543227488d1eb62e04c5c39f7793698e76d9dd`). It proves properties of
+(revision `c39b3f6e32f38c7138300f012e1760d912dd7737`). It proves properties of
 [CEL](https://cel.dev) expressions and policies with Z3, and finds counterexamples:
 
 - satisfiability (`IsSatisfiable`) and validity (`IsAlwaysTrue`) of an expression,
@@ -120,19 +120,40 @@ does, and normalizes literals and string aliases.
 
 | Test class | Transcripts | Match |
 | --- | --- | --- |
-| `CelVerifierZ3ImplTest` | 1220 | 1216 with the cgo backend, 1213 with the process backend |
+| `CelVerifierZ3ImplTest` | 1883 compared | cgo backend: 1804 identical, 67 model-dependent, 12 known divergences. Process backend: 1787, 77, 18 |
 | `CelVerifierToolTest`, `FormatUtilsTest` | 29 + 5 | all that the Go tests produce |
 | `CelPolicyVerifierImplTest` | 33 compared | 19 (outcomes all match) |
 | `CanonicalizationOptimizerTest` | 184 cases | all (no solver; trees compared) |
 
-Divergences, each documented in the tests:
+A transcript that matches up to Z3's first satisfiable check and differs only
+after it counts as model-dependent. Z3 picks models by internal term ids, and the
+JVM's garbage collector recycles those ids unpredictably. The tests still check
+the verdict and message of such cases.
 
-- **cel-go's environment differs from cel-java's (4 cases).** cel-go's stdlib
-  has `int(duration)`. Its checker types `dyn_var.value()` and the
-  `optional_type` identifier differently.
-- **Z3's simplifier orders arguments by term creation (3 cases, process backend
-  only).** The cgo backend creates terms in the same order as cel-java and
-  matches.
+Divergences, each listed with its reason in `verifier/javacompat_test.go`
+(transcripts) or `verifier/divergences_test.go` (verdicts). A divergence that
+no longer diverges fails the run:
+
+- **cel-go's environment differs from cel-java's.** cel-go's stdlib has
+  `int(duration)`, and its lists extension declares `sort` per element type.
+  Its checker types the well-known type literals (`google.protobuf.Struct`, ...)
+  as the CEL types they unwrap to. It has no identifiers for enum types, and it
+  doesn't apply JSON field names to `google.protobuf.Any`. It also types
+  `dyn_var.value()` and the `optional_type` identifier differently.
+- **The runtime oracle.** With CEGAR on, the verifier checks witnesses with
+  cel-go's runtime, which differs from cel-java's in places. It rejects
+  mistyped protobuf container entries, and it can't build Any literals whose
+  payload doesn't unpack. It saturates out-of-range durations unpacked from an
+  Any, reads `google.protobuf.Empty` in an Any as a message, and doesn't
+  range-check Duration literals. It also has no iteration limit and no async
+  bindings. Where the oracle disagrees, the verdict is a sound `INCONCLUSIVE`.
+- **The z3 process backend.** Z3's simplifier orders arguments by term
+  creation, and only the cgo backend creates terms in cel-java's order
+  (7 transcripts). On one query parsed from text, z3 runs out of memory, so
+  that test doesn't run with the process backend.
+- **cel-java's own failures.** Some upstream tests fail in the Java harness too,
+  because the published 0.15.0 runtime predates the verifier. Their transcripts
+  are unaffected.
 - **Policy composition.** cel-go's policy compiler composes rules with
   `cel.@block`, which yields different (equivalent) expressions for policies
   with several matches. Set `STRICT_POLICY_GOLDEN=1` to compare these
@@ -141,9 +162,9 @@ Divergences, each documented in the tests:
   expected text is the unparse of a stale macro call and shows only the
   predicate. The test compares the comprehension's predicate instead.
 
-cel-java's verifier tests also compare against a runtime oracle. 15 of them
-fail in the Java harness because the published 0.15.0 runtime predates the
-verifier. Their transcripts are unaffected.
+A full run of the verifier tests lists the goldens no test compared. Those left
+are tests of features the Go side lacks (cel-java's CSE optimizer, protobuf type
+masks), timeouts, and cases cel-go's checker rejects.
 
 ### Regenerating the goldens
 
@@ -161,6 +182,23 @@ The checkouts are github.com/google/cel-java, github.com/cel-expr/cel-conformanc
 and github.com/cel-expr/cel-policy.
 The listener writes the transcripts to `testdata/golden/java`; gzip them. Then
 record the cel-java revision in `javaref/SOURCE_REVISION`.
+
+The Go mirrors of parameterized tests read their parameters, and the golden
+name of each, from `testdata/golden/params.json`. TestParameterInjector
+truncates and numbers long test names, so the names come from an index the
+dump writes:
+
+```bash
+cd javaref && mvn test -Dtest=CelVerifierZ3ImplTest -Dsmtdump.index=/tmp/index.tsv
+```
+
+```bash
+python3 javaref/scripts/params.py <cel-java checkout>/verifier/src/test/java/dev/cel/verifier/CelVerifierZ3ImplTest.java /tmp/index.tsv > testdata/golden/params.json
+```
+
+To compare how Z3 sees the two sides, log the Z3 API calls of a Java test with
+`-Dz3log.test=<test name> -Dz3log.file=<file>`. For the Go side, set `Z3_LOG=<file>`
+with the cgo backend.
 
 ### Running the comparison
 
