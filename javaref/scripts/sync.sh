@@ -20,14 +20,16 @@ find "$SRC" -name BUILD.bazel -delete
 rm -f "$SRC"/main/java/dev/cel/verifier/tools/CelVerifierRepl.java "$SRC"/test/java/dev/cel/verifier/tools/CelVerifierReplTest.java
 # Newer than the published dev.cel jars; shadows the jar's copy on the classpath.
 mkdir -p "$SRC/main/java/dev/cel/common/internal"
-cp "$CEL_JAVA/common/src/main/java/dev/cel/common/internal/ProtoTimeUtils.java" "$SRC/main/java/dev/cel/common/internal/"
+for f in ProtoTimeUtils MapKeys; do
+  cp "$CEL_JAVA/common/src/main/java/dev/cel/common/internal/$f.java" "$SRC/main/java/dev/cel/common/internal/"
+done
 mkdir -p "$SRC/main/java/dev/cel/policy/testing"
 cp "$CEL_JAVA/policy/src/main/java/dev/cel/policy/testing/K8sTagHandler.java" "$SRC/main/java/dev/cel/policy/testing/"
 
 # Protos used by the tests.
 mkdir -p "$SRC/main/proto/cel/expr/conformance/proto3" "$SRC/main/proto/cel/expr/conformance/proto2"
 cp "$CONFORMANCE/proto/cel/expr/conformance/proto3/test_all_types.proto" "$SRC/main/proto/cel/expr/conformance/proto3/"
-cp "$CONFORMANCE/proto/cel/expr/conformance/proto2/test_all_types.proto" "$SRC/main/proto/cel/expr/conformance/proto2/" || true
+cp "$CONFORMANCE"/proto/cel/expr/conformance/proto2/*.proto "$SRC/main/proto/cel/expr/conformance/proto2/"
 mkdir -p "$SRC/main/proto/testdata/proto3" "$SRC/main/proto/protos"
 cp "$CEL_JAVA/common/src/main/resources/testdata/proto3/standalone_global_enum.proto" "$SRC/main/proto/testdata/proto3/"
 cp "$CEL_JAVA/testing/src/test/resources/protos/single_file.proto" "$SRC/main/proto/protos/"

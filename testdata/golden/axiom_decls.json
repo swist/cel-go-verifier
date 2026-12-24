@@ -117,12 +117,6 @@
     {"id": "optional_hasValue", "params": ["OPAQUE:optional_type"], "result": "BOOL:bool", "member": true, "translated": true}]},
   {"name": "value", "overloads": [
     {"id": "optional_value", "params": ["OPAQUE:optional_type"], "result": "TYPE_PARAM:V", "member": true, "translated": true}]},
-  {"name": "orValue", "overloads": [
-    {"id": "optional_orValue_value", "params": ["OPAQUE:optional_type", "TYPE_PARAM:V"], "result": "TYPE_PARAM:V", "member": true, "translated": true}]},
-  {"name": "or", "overloads": [
-    {"id": "optional_or_optional", "params": ["OPAQUE:optional_type", "OPAQUE:optional_type"], "result": "OPAQUE:optional_type", "member": true, "translated": true}]},
-  {"name": "_?._", "overloads": [
-    {"id": "select_optional_field", "params": ["DYN:dyn", "STRING:string"], "result": "OPAQUE:optional_type", "member": false, "translated": true}]},
   {"name": "contains", "overloads": [
     {"id": "contains_string", "params": ["STRING:string", "STRING:string"], "result": "BOOL:bool", "member": true, "translated": true}]},
   {"name": "startsWith", "overloads": [
