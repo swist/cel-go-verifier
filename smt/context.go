@@ -14,9 +14,9 @@ import (
 // them. A Context is not safe for concurrent use.
 type Context struct {
 	mu     sync.Mutex
-	sorts  map[string]*Sort
-	decls  map[string]*FuncDecl
-	terms  map[string]*Term
+	sorts  *sortTable
+	decls  *declTable
+	terms  *termTable
 	nextID uint64
 	fresh  int
 
@@ -37,9 +37,9 @@ type Context struct {
 // NewContext returns a new context whose simplification is delegated to backend.
 func NewContext(backend Backend) *Context {
 	c := &Context{
-		sorts:      map[string]*Sort{},
-		decls:      map[string]*FuncDecl{},
-		terms:      map[string]*Term{},
+		sorts:      newSortTable(),
+		decls:      newDeclTable(),
+		terms:      newTermTable(),
 		declByName: map[string][]*FuncDecl{},
 		sortByName: map[string]*Sort{},
 		backend:    backend,
@@ -77,10 +77,10 @@ func (c *Context) Backend() Backend { return c.backend }
 // Sorts
 
 func (c *Context) internSort(s *Sort) *Sort {
-	if e, ok := c.sorts[s.key]; ok {
-		return e
+	s, _, isNew := c.sorts.intern(s, s.key)
+	if !isNew {
+		return s
 	}
-	c.sorts[s.key] = s
 	if c.observer != nil && s.Kind != KindDatatype {
 		c.observer.OnSort(s)
 	}
@@ -136,11 +136,11 @@ func (c *Context) BVSort(size int) *Sort {
 
 // MkUninterpretedSort returns the uninterpreted sort with the given name.
 func (c *Context) MkUninterpretedSort(name string) *Sort {
-	key := "U:" + name
-	if s, ok := c.sorts[key]; ok {
+	want := &Sort{Kind: KindUninterpreted, Name: name, key: "U:" + name}
+	s := c.internSort(want)
+	if s != want {
 		return s
 	}
-	s := c.internSort(&Sort{Kind: KindUninterpreted, Name: name, key: key})
 	c.sortOrder = append(c.sortOrder, s)
 	c.sortByName[name] = s
 	return s
@@ -148,12 +148,12 @@ func (c *Context) MkUninterpretedSort(name string) *Sort {
 
 // MkDatatypeSort creates a datatype sort. Field sorts that are nil refer to the datatype itself.
 func (c *Context) MkDatatypeSort(name string, cons []ConstructorSpec) *Sort {
-	key := "D:" + name
-	if s, ok := c.sorts[key]; ok {
+	dt := &Datatype{Name: name}
+	want := &Sort{Kind: KindDatatype, Name: name, Datatype: dt, key: "D:" + name}
+	s := c.internSort(want)
+	if s != want {
 		return s
 	}
-	dt := &Datatype{Name: name}
-	s := c.internSort(&Sort{Kind: KindDatatype, Name: name, Datatype: dt, key: key})
 	for _, spec := range cons {
 		k := &Constructor{Name: spec.Name, TesterName: spec.TesterName, FieldNames: spec.FieldNames}
 		for _, fs := range spec.FieldSorts {
@@ -188,10 +188,10 @@ func (c *Context) SortByName(name string) *Sort { return c.sortByName[name] }
 
 func (c *Context) internDecl(d *FuncDecl) *FuncDecl {
 	d.key = fmt.Sprintf("%d:%s(%s)%s", d.Kind, d.Name, sortListKey(d.Domain), d.Range.key)
-	if e, ok := c.decls[d.key]; ok {
-		return e
+	d, _, isNew := c.decls.intern(d, d.key)
+	if !isNew {
+		return d
 	}
-	c.decls[d.key] = d
 	c.declByName[d.Name] = append(c.declByName[d.Name], d)
 	if d.Kind == DeclUninterpreted {
 		c.declOrder = append(c.declOrder, d)
@@ -261,14 +261,13 @@ func (c *Context) intern(t *Term) *Term {
 		sb.WriteString("|a")
 		sb.WriteString(strconv.FormatUint(a.id, 10))
 	}
-	key := sb.String()
-	if e, ok := c.terms[key]; ok {
-		return e
+	t, key, isNew := c.terms.intern(t, sb.String())
+	if !isNew {
+		return t
 	}
 	c.nextID++
 	t.id = c.nextID
 	t.key = key
-	c.terms[key] = t
 	if c.observer != nil {
 		c.observer.OnTerm(t)
 	}
@@ -818,7 +817,7 @@ func (c *Context) MkModelValue(name string, sort *Sort) *Term {
 
 // MkOther builds an application of a builtin the term layer doesn't model.
 func (c *Context) MkOther(name string, sort *Sort, idx []int, args ...*Term) *Term {
-	return c.intern(&Term{Op: OpOther, Name: name, Sort: sort, Idx: idx, Args: append([]*Term(nil), args...)})
+	return c.intern(&Term{Op: OpOther, Name: name, Sort: sort, Idx: append([]int(nil), idx...), Args: append([]*Term(nil), args...)})
 }
 
 // MkBoundVar returns a variable bound by a binder.

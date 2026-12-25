@@ -422,6 +422,8 @@ func (t *astTranslator) translateCall(e ast.Expr, a *ast.AST) tv {
 	return result
 }
 
+var overloadIDEscaper = strings.NewReplacer(`\`, `\\`, `|`, `\|`)
+
 // uninterpretedFunctionSymbol names an uninterpreted call by its sorted candidate overloads.
 func uninterpretedFunctionSymbol(e ast.Expr, a *ast.AST) string {
 	var ids []string
@@ -430,6 +432,9 @@ func uninterpretedFunctionSymbol(e ast.Expr, a *ast.AST) string {
 	}
 	sort.Strings(ids)
 	ids = dedupe(ids)
+	for i, id := range ids { // so that a|b isn't taken for a and b
+		ids[i] = overloadIDEscaper.Replace(id)
+	}
 	return "!fn_" + strings.Join(ids, "|")
 }
 
