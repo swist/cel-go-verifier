@@ -3,7 +3,7 @@
 This verifier is only worth something if VERIFIED is never said lightly. [gocube](https://github.com/swist/gocube), a Go superset with proofs that are erased before the Go compiler runs, checks four places that this rests on. The `.cube` files are the source, and the `.go` files next to them are generated.
 
 ```sh
-go install github.com/swist/gocube@equal-slices
+go install github.com/swist/gocube@main
 gocube build ./...     # a few seconds
 gocube verify ./...    # also fails if a generated file is out of date
 ```

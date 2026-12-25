@@ -133,10 +133,10 @@ func (p *printer) write(sb *strings.Builder, t *Term, names map[*Term]string) {
 			return
 		}
 		if len(t.Args) == 0 {
-			sb.WriteString(quoteSymbol(d.Name))
+			sb.WriteString(quoteSymbol(d.Symbol()))
 			return
 		}
-		sb.WriteString("(" + quoteSymbol(d.Name))
+		sb.WriteString("(" + quoteSymbol(d.Symbol()))
 		args()
 	case OpModelValue, OpVar:
 		sb.WriteString(quoteSymbol(t.Name))
@@ -147,7 +147,7 @@ func (p *printer) write(sb *strings.Builder, t *Term, names map[*Term]string) {
 		sb.WriteString("((as const " + t.Sort.String() + ")")
 		args()
 	case OpAsArray:
-		sb.WriteString("(_ as-array " + quoteSymbol(t.Decl.Name) + ")")
+		sb.WriteString("(_ as-array " + quoteSymbol(t.Decl.Symbol()) + ")")
 	case OpSeqEmpty:
 		sb.WriteString("(as seq.empty " + t.Sort.String() + ")")
 	case OpLambda, OpForall, OpExists:
@@ -361,7 +361,7 @@ func DeclareSort(s *Sort) string {
 // DeclareFun renders the declaration of an uninterpreted function.
 func DeclareFun(d *FuncDecl) string {
 	var sb strings.Builder
-	sb.WriteString("(declare-fun " + quoteSymbol(d.Name) + " (")
+	sb.WriteString("(declare-fun " + quoteSymbol(d.Symbol()) + " (")
 	for i, s := range d.Domain {
 		if i > 0 {
 			sb.WriteByte(' ')

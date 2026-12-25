@@ -138,8 +138,21 @@ type FuncDecl struct {
 	// Field is the field index of an accessor.
 	Field int
 
-	key string
+	key    string
+	symbol string
 }
+
+// reservedNames mean something else in SMT-LIB, also after they're declared.
+var reservedNames = map[string]bool{
+	"NaN": true,
+	"RNE": true, "RNA": true, "RTP": true, "RTN": true, "RTZ": true,
+	"roundNearestTiesToEven": true, "roundNearestTiesToAway": true,
+	"roundTowardPositive": true, "roundTowardNegative": true, "roundTowardZero": true,
+}
+
+// Symbol is what Z3 knows d by. It is the name, unless that is reserved or an
+// earlier declaration has it. Z3 finds a name with two meanings ambiguous.
+func (d *FuncDecl) Symbol() string { return d.symbol }
 
 func (d *FuncDecl) String() string { return d.Name }
 

@@ -23,9 +23,9 @@ type Context struct {
 	// declOrder lists the uninterpreted declarations in creation order.
 	declOrder []*FuncDecl
 	// sortOrder lists the uninterpreted and datatype sorts in creation order.
-	sortOrder  []*Sort
-	declByName map[string][]*FuncDecl
-	sortByName map[string]*Sort
+	sortOrder    []*Sort
+	declBySymbol map[string][]*FuncDecl
+	sortByName   map[string]*Sort
 
 	backend  Backend
 	observer Observer
@@ -37,12 +37,12 @@ type Context struct {
 // NewContext returns a new context whose simplification is delegated to backend.
 func NewContext(backend Backend) *Context {
 	c := &Context{
-		sorts:      newSortTable(),
-		decls:      newDeclTable(),
-		terms:      newTermTable(),
-		declByName: map[string][]*FuncDecl{},
-		sortByName: map[string]*Sort{},
-		backend:    backend,
+		sorts:        newSortTable(),
+		decls:        newDeclTable(),
+		terms:        newTermTable(),
+		declBySymbol: map[string][]*FuncDecl{},
+		sortByName:   map[string]*Sort{},
+		backend:      backend,
 	}
 	if o, ok := backend.(interface{ Observe(*Context) Observer }); ok {
 		c.observer = o.Observe(c)
@@ -192,7 +192,11 @@ func (c *Context) internDecl(d *FuncDecl) *FuncDecl {
 	if !isNew {
 		return d
 	}
-	c.declByName[d.Name] = append(c.declByName[d.Name], d)
+	d.symbol = d.Name
+	if d.Kind == DeclUninterpreted && (reservedNames[d.Name] || len(c.declBySymbol[d.Name]) > 0) {
+		d.symbol = fmt.Sprintf("!%d:%s", len(c.declOrder), d.Name)
+	}
+	c.declBySymbol[d.symbol] = append(c.declBySymbol[d.symbol], d)
 	if d.Kind == DeclUninterpreted {
 		c.declOrder = append(c.declOrder, d)
 		if c.observer != nil {
@@ -210,8 +214,8 @@ func (c *Context) MkFuncDecl(name string, domain []*Sort, rng *Sort) *FuncDecl {
 // Decls returns the uninterpreted declarations in creation order.
 func (c *Context) Decls() []*FuncDecl { return append([]*FuncDecl(nil), c.declOrder...) }
 
-// DeclsByName returns the declarations with the given name.
-func (c *Context) DeclsByName(name string) []*FuncDecl { return c.declByName[name] }
+// DeclsBySymbol returns the declarations with the given symbol.
+func (c *Context) DeclsBySymbol(symbol string) []*FuncDecl { return c.declBySymbol[symbol] }
 
 // ---------------------------------------------------------------------------
 // Terms

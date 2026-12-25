@@ -210,7 +210,7 @@ func (zc *zctx) OnDecl(d *smt.FuncDecl) {
 	for i, s := range d.Domain {
 		dom[i] = zc.sort(s)
 	}
-	r := C.Z3_mk_func_decl(zc.z, zc.sym(d.Name), C.uint(len(d.Domain)), &dom[0], zc.sort(d.Range))
+	r := C.Z3_mk_func_decl(zc.z, zc.sym(d.Symbol()), C.uint(len(d.Domain)), &dom[0], zc.sort(d.Range))
 	zc.check("declare " + d.Name)
 	zc.decls[d] = zc.keepDecl(r)
 }
