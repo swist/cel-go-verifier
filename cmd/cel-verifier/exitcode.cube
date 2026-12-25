@@ -1,0 +1,60 @@
+package main
+
+import "github.com/swist/cel-go-verifier/verifier"
+
+// Scripts rely on exit code 0, so it has to mean that everything is verified.
+
+trusted type verifier.Status int
+trusted var verifier.Verified verifier.Status
+	ensures verifier.Verified == 0
+trusted var verifier.Violated verifier.Status
+	ensures verifier.Violated == 1
+trusted var verifier.Inconclusive verifier.Status
+	ensures verifier.Inconclusive == 2
+trusted type verifier.Result
+trusted pure func statusOf(r verifier.Result) verifier.Status
+
+trusted var exitVerified int
+	ensures exitVerified == 0
+trusted var exitViolated int
+	ensures exitViolated == 1
+trusted var exitInconclusive int
+	ensures exitInconclusive == 2
+
+// namedResult is the result of one invariant.
+pure type namedResult struct {
+	id     string
+	result verifier.Result
+}
+
+checked func exitCode(s verifier.Status) int
+	ensures (result == exitVerified) == (s == verifier.Verified)
+	ensures (result == exitViolated) == (s == verifier.Violated)
+{
+	switch s {
+	case verifier.Verified:
+		return exitVerified
+	case verifier.Violated:
+		return exitViolated
+	}
+	return exitInconclusive
+}
+
+checked func policyExitCode(results []namedResult) int
+	ensures result != exitVerified || every(results, func(i int, r namedResult) bool { return statusOf(r.result) == verifier.Verified })
+{
+	code := exitVerified
+	for i, r := range results
+		invariant code == exitVerified || code == exitInconclusive
+		invariant code != exitVerified || every(results, func(j int, r namedResult) bool { return j >= i || statusOf(r.result) == verifier.Verified })
+	{
+		switch status := statusOf(r.result); status {
+		case verifier.Violated:
+			return exitViolated
+		case verifier.Verified:
+		default:
+			code = exitInconclusive
+		}
+	}
+	return code
+}
