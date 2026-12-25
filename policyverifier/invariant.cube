@@ -1,0 +1,31 @@
+package policyverifier
+
+import (
+	"errors"
+	"fmt"
+)
+
+trusted func errors.New(text string) error
+	ensures err != nil
+trusted func fmt.Errorf(format string, args ...any) error
+	ensures err != nil
+
+// Invariant is a property that must hold for every input. Without an assert it
+// would hold for any policy, so it says nothing.
+pure type Invariant struct {
+	ID, Description string
+	// Assume and Assert are conjunctions of CEL expressions.
+	Assume, Assert []string
+} requires ID != "" && 0 < len(Assert)
+
+checked func newInvariant(id, description string, assume, assertion []string) (*Invariant, error)
+	ensures err != nil || owns(result)
+{
+	if id == "" {
+		return nil, errors.New("an invariant needs an id")
+	}
+	if len(assertion) == 0 {
+		return nil, fmt.Errorf("invariant '%s' needs an assert", id)
+	}
+	return &Invariant{ID: id, Description: description, Assume: assume, Assert: assertion}, nil
+}

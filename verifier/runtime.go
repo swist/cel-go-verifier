@@ -13,13 +13,6 @@ import (
 	"cel.dev/cel-go/common/types/traits"
 )
 
-// runtimeCheck is whether the runtime agrees a witness is a match, if it
-// checked it, and a note for the message.
-type runtimeCheck struct {
-	checked, match bool
-	note           string
-}
-
 type runtimeChecker func(w *Witness, countInternalErrors bool) runtimeCheck
 
 func uncheckedRuntime(*Witness, bool) runtimeCheck { return runtimeCheck{} }
