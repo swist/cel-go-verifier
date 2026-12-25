@@ -21,6 +21,7 @@ package policyverifier
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"cel.dev/cel-go/cel"
@@ -103,12 +104,22 @@ func (v *tagVisitor) PolicyTag(ctx policy.ParserContext, id int64, tag string, n
 
 type yamlVerification struct {
 	Variables  []map[string]string `yaml:"variables"`
-	Invariants []struct {
-		ID          string      `yaml:"id"`
-		Description string      `yaml:"description"`
-		Assume      stringOrSeq `yaml:"assume"`
-		Assert      stringOrSeq `yaml:"assert"`
-	} `yaml:"invariants"`
+	Invariants []yamlInvariant     `yaml:"invariants"`
+}
+
+type yamlInvariant struct {
+	ID          string      `yaml:"id"`
+	Description string      `yaml:"description"`
+	Assume      stringOrSeq `yaml:"assume"`
+	Assert      stringOrSeq `yaml:"assert"`
+}
+
+func (i *yamlInvariant) UnmarshalYAML(n *yaml.Node) error {
+	if err := checkKeys(n, "invariant", "id", "description", "assume", "assert"); err != nil {
+		return err
+	}
+	type plain yamlInvariant // without this method
+	return n.Decode((*plain)(i))
 }
 
 type stringOrSeq []string
@@ -126,7 +137,27 @@ func (s *stringOrSeq) UnmarshalYAML(n *yaml.Node) error {
 	return nil
 }
 
+// checkKeys reports keys that a mapping can't have. Decode ignores them, and an
+// invariant whose assert is misspelt would then hold for every input.
+func checkKeys(n *yaml.Node, block string, known ...string) error {
+	if n.Kind == yaml.AliasNode {
+		n = n.Alias
+	}
+	if n.Kind != yaml.MappingNode {
+		return nil // Decode reports it
+	}
+	for i := 0; i < len(n.Content); i += 2 {
+		if k := n.Content[i]; !slices.Contains(known, k.Value) {
+			return fmt.Errorf("unexpected key in %s block: %s", block, k.Value)
+		}
+	}
+	return nil
+}
+
 func parseVerification(node *yaml.Node) (*Verification, error) {
+	if err := checkKeys(node, "verification", "variables", "invariants"); err != nil {
+		return nil, err
+	}
 	var y yamlVerification
 	if err := node.Decode(&y); err != nil {
 		return nil, err
@@ -145,6 +176,12 @@ func parseVerification(node *yaml.Node) (*Verification, error) {
 		}
 	}
 	for _, inv := range y.Invariants {
+		if inv.ID == "" {
+			return nil, fmt.Errorf("an invariant needs an id")
+		}
+		if len(inv.Assert) == 0 {
+			return nil, fmt.Errorf("invariant '%s' needs an assert", inv.ID)
+		}
 		ver.Invariants = append(ver.Invariants, Invariant{inv.ID, inv.Description, inv.Assume, inv.Assert})
 	}
 	return ver, nil
@@ -276,6 +313,9 @@ func (pv *Verifier) VerifyInvariantsOf(p *policy.Policy, ver *Verification) ([]I
 	}
 	var out []InvariantResult
 	for _, inv := range ver.Invariants {
+		if len(inv.Assert) == 0 { // it would hold for every input
+			return nil, &ValidationError{fmt.Sprintf("invariant '%s' has no assert", inv.ID)}
+		}
 		assume, err := compileIn(env, inv.AssumeSource(), "invariant."+inv.ID+".assume")
 		if err != nil {
 			return nil, err
