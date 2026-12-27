@@ -1,0 +1,228 @@
+package smt
+
+// A context makes a term once, and gives the same one out after that. These
+// tables decide which one that is. A key only says where to look: names can
+// hold any character, so two terms may have the same one.
+
+// What the proofs believe. All of these are in tables.go.
+trusted type Term
+trusted type FuncDecl
+trusted type Sort
+trusted type termHead
+trusted type declHead
+trusted type sortHead
+
+trusted pure func (t *Term) parts() termParts
+trusted pure func (d *FuncDecl) parts() declParts
+trusted pure func (s *Sort) parts() sortParts
+
+trusted func (h termHead) is(other termHead) bool
+	ensures result == (h == other)
+trusted func (h declHead) is(other declHead) bool
+	ensures result == (h == other)
+trusted func (h sortHead) is(other sortHead) bool
+	ensures result == (h == other)
+
+// termParts is everything that tells a term apart from another.
+pure type termParts struct {
+	head       termHead
+	args, vars []*Term
+	idx        []int
+	runes      []int32
+}
+
+pure type declParts struct {
+	head   declHead
+	domain []*Sort
+}
+
+pure type sortParts struct {
+	head   sortHead
+	params []*Sort
+}
+
+checked func sameTerms(a, b []*Term) bool
+	ensures result == (a == b)
+{
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a
+		invariant every(a, func(j int, x *Term) bool { return i <= j || x == b[j] })
+	{
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+checked func sameSorts(a, b []*Sort) bool
+	ensures result == (a == b)
+{
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a
+		invariant every(a, func(j int, x *Sort) bool { return i <= j || x == b[j] })
+	{
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+checked func sameInts(a, b []int) bool
+	ensures result == (a == b)
+{
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a
+		invariant every(a, func(j, x int) bool { return i <= j || x == b[j] })
+	{
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+checked func sameRunes(a, b []int32) bool
+	ensures result == (a == b)
+{
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a
+		invariant every(a, func(j int, x int32) bool { return i <= j || x == b[j] })
+	{
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
+}
+
+pure type termTable struct {
+	byKey map[string]*Term
+} requires byKey != nil
+
+checked func newTermTable() *termTable
+	ensures owns(result) && len(result.byKey) == 0
+{
+	return &termTable{byKey: map[string]*Term{}}
+}
+
+// intern returns the term in the table that is the same as want, or adds want
+// itself if there is none. Nothing that was in the table is lost.
+checked func (t *termTable) intern(want *Term, key string) (found *Term, at string, isNew bool)
+	preserves owns(t)
+	requires want != nil
+	ensures found.parts() == want.parts()
+	ensures t.byKey[at] == found
+	ensures !isNew || found == want
+	ensures isNew || t.byKey == old(t.byKey)
+	ensures every(old(t.byKey), func(k string, x *Term) bool { return t.byKey[k] == x })
+	ensures old(t.byKey)[key] == nil || old(t.byKey)[key].parts() != want.parts() || found == old(t.byKey)[key]
+{
+	w := want.parts()
+	at = key
+	for
+		invariant t.byKey == old(t.byKey)
+		invariant at == key || t.byKey[key].parts() != want.parts()
+	{
+		have, ok := t.byKey[at]
+		if !ok {
+			break
+		}
+		if h := have.parts(); h.head.is(w.head) && sameTerms(h.args, w.args) && sameTerms(h.vars, w.vars) &&
+			sameInts(h.idx, w.idx) && sameRunes(h.runes, w.runes) {
+			return have, at, false
+		}
+		at += "+"
+	}
+	t.byKey[at] = want
+	return want, at, true
+}
+
+pure type declTable struct {
+	byKey map[string]*FuncDecl
+} requires byKey != nil
+
+checked func newDeclTable() *declTable
+	ensures owns(result) && len(result.byKey) == 0
+{
+	return &declTable{byKey: map[string]*FuncDecl{}}
+}
+
+// intern does the same for declarations.
+checked func (t *declTable) intern(want *FuncDecl, key string) (found *FuncDecl, at string, isNew bool)
+	preserves owns(t)
+	requires want != nil
+	ensures found.parts() == want.parts()
+	ensures t.byKey[at] == found
+	ensures !isNew || found == want
+	ensures isNew || t.byKey == old(t.byKey)
+	ensures every(old(t.byKey), func(k string, x *FuncDecl) bool { return t.byKey[k] == x })
+	ensures old(t.byKey)[key] == nil || old(t.byKey)[key].parts() != want.parts() || found == old(t.byKey)[key]
+{
+	w := want.parts()
+	at = key
+	for
+		invariant t.byKey == old(t.byKey)
+		invariant at == key || t.byKey[key].parts() != want.parts()
+	{
+		have, ok := t.byKey[at]
+		if !ok {
+			break
+		}
+		if h := have.parts(); h.head.is(w.head) && sameSorts(h.domain, w.domain) {
+			return have, at, false
+		}
+		at += "+"
+	}
+	t.byKey[at] = want
+	return want, at, true
+}
+
+pure type sortTable struct {
+	byKey map[string]*Sort
+} requires byKey != nil
+
+checked func newSortTable() *sortTable
+	ensures owns(result) && len(result.byKey) == 0
+{
+	return &sortTable{byKey: map[string]*Sort{}}
+}
+
+// intern does the same for sorts.
+checked func (t *sortTable) intern(want *Sort, key string) (found *Sort, at string, isNew bool)
+	preserves owns(t)
+	requires want != nil
+	ensures found.parts() == want.parts()
+	ensures t.byKey[at] == found
+	ensures !isNew || found == want
+	ensures isNew || t.byKey == old(t.byKey)
+	ensures every(old(t.byKey), func(k string, x *Sort) bool { return t.byKey[k] == x })
+	ensures old(t.byKey)[key] == nil || old(t.byKey)[key].parts() != want.parts() || found == old(t.byKey)[key]
+{
+	w := want.parts()
+	at = key
+	for
+		invariant t.byKey == old(t.byKey)
+		invariant at == key || t.byKey[key].parts() != want.parts()
+	{
+		have, ok := t.byKey[at]
+		if !ok {
+			break
+		}
+		if h := have.parts(); h.head.is(w.head) && sameSorts(h.params, w.params) {
+			return have, at, false
+		}
+		at += "+"
+	}
+	t.byKey[at] = want
+	return want, at, true
+}
