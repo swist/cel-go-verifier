@@ -163,7 +163,7 @@ func (b *termBuilder) symbol(name string) (*Term, error) {
 	if rm, ok := rmByName[name]; ok {
 		return c.MkFPRoundingMode(rm), nil
 	}
-	for _, d := range c.declByName[name] {
+	for _, d := range c.declBySymbol[name] {
 		if len(d.Domain) == 0 && (d.Kind == DeclUninterpreted || d.Kind == DeclConstructor) {
 			return c.MkApp(d), nil
 		}
@@ -277,7 +277,7 @@ func (b *termBuilder) app(head *SExpr, args []*Term) (*Term, error) {
 		return t, nil
 	}
 	if _, ok := b.lookup(name); !ok {
-		for _, d := range c.declByName[name] {
+		for _, d := range c.declBySymbol[name] {
 			if d.Kind == DeclTester || len(d.Domain) != len(args) {
 				continue
 			}
@@ -299,7 +299,7 @@ func (b *termBuilder) indexedConst(e *SExpr) (*Term, error) {
 	c := b.c
 	l := e.List
 	if len(l) == 3 && l[1].IsSymbol("as-array") {
-		for _, d := range c.declByName[l[2].Atom] {
+		for _, d := range c.declBySymbol[l[2].Atom] {
 			return c.MkAsArray(d), nil
 		}
 		return nil, fmt.Errorf("unknown as-array function %s", l[2].Atom)
@@ -336,7 +336,7 @@ func (b *termBuilder) indexedApp(head *SExpr, args []*Term) (*Term, error) {
 	c := b.c
 	l := head.List
 	if len(l) == 3 && l[0].IsSymbol("_") && l[1].IsSymbol("is") {
-		for _, d := range c.declByName[l[2].Atom] {
+		for _, d := range c.declBySymbol[l[2].Atom] {
 			if d.Kind == DeclConstructor && len(args) == 1 && args[0].Sort == d.Range {
 				return c.MkApp(d.Cons.Tester, args...), nil
 			}
