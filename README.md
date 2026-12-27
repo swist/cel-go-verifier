@@ -32,6 +32,8 @@ transcripts recorded from cel-java.
 | `javaref/` | Maven harness that runs cel-java's tests and records their Z3 transcripts |
 | `testdata/golden/` | The recorded transcripts (gzipped), axiom declarations and test-case tables |
 
+[`PROOFS.md`](PROOFS.md) says which parts of the Go code are proved, and what they rely on.
+
 ## Requirements
 
 - Go 1.27 (required by `k8s.io/apiserver` v0.38).

@@ -1,0 +1,91 @@
+package verifier
+
+import (
+	"fmt"
+
+	"github.com/swist/cel-go-verifier/smt"
+)
+
+// What the proofs in search.cube believe about code that gocube doesn't check here.
+
+trusted func fmt.Sprintf(format string, args ...any) string
+
+trusted type Status int
+trusted var Verified Status
+	ensures Verified == 0
+trusted var Violated Status
+	ensures Violated == 1
+trusted var Inconclusive Status
+	ensures Inconclusive == 2
+
+trusted type smt.Status int
+trusted var smt.Unknown smt.Status
+	ensures smt.Unknown == 0
+trusted var smt.Sat smt.Status
+	ensures smt.Sat == 1
+trusted var smt.Unsat smt.Status
+	ensures smt.Unsat == 2
+
+trusted type smt.Term
+trusted type smt.Context
+trusted type smt.Model
+trusted type smt.Solver
+trusted type Witness
+trusted type query
+trusted type smt.Recorder
+trusted type runtimeChecker
+
+trusted pure func ruledOut(terms []*smt.Term) bool
+trusted pure func possible(terms []*smt.Term) bool
+trusted pure func confirmed(w *Witness) bool
+trusted pure func question(s smt.Solver) []*smt.Term
+trusted pure func biased(s smt.Solver) bool
+
+trusted type learnedState
+
+// Z3 is right: with preferences, unsat says nothing.
+trusted func (s smt.Solver) Check() (smt.Status, error)
+	requires s != nil
+	ensures err != nil || result != smt.Sat || possible(question(s))
+	ensures err != nil || result != smt.Unsat || biased(s) || ruledOut(question(s))
+trusted func (s smt.Solver) Model() smt.Model
+	requires s != nil
+trusted func (s smt.Solver) ReasonUnknown() string
+	requires s != nil
+
+// A context gives the same term each time.
+trusted pure func (c *smt.Context) MkNot(a *smt.Term) *smt.Term
+
+// The names of the inputs and what they are.
+trusted func (q *query) witness(m smt.Model) (*Witness, error)
+	ensures err != nil || result != nil
+trusted func solverGaveUp(s smt.Solver) Result
+	requires s != nil
+	ensures result.Status == Inconclusive
+trusted func describeWitness(w *Witness, approximate, isCounterexample bool) string
+	requires w != nil
+trusted func (q *query) inconclusiveReason(candidate string, m smt.Model, taint *smt.Term) (string, error)
+
+trusted func (check runtimeChecker) run(w *Witness, countInternalErrors bool) runtimeCheck
+	ensures !(result.checked && result.match) || confirmed(w)
+trusted func uncheckedRuntime(w *Witness, countInternalErrors bool) runtimeCheck
+
+// Each query has one context and one set of base constraints, and search doesn't change
+// which results are unmodelled.
+trusted pure func (q *query) context() *smt.Context
+trusted pure func (q *query) unmodeled() *smt.Term
+// newSolver asserts the base constraints, what was learned, assertions, and preferences.
+trusted func (q *query) newSolver(ls *learnedState, assertions, preferences []*smt.Term) (smt.Solver, error)
+	preserves owns(ls)
+	requires reads(preferences)
+	ensures err != nil || result != nil && question(result) == assertions
+	ensures err != nil || biased(result) == (0 < len(preferences))
+
+// These are facts about doubles, floats and maps, which every input meets. Asserting them
+// doesn't change what was asked.
+trusted func (q *query) refine(m smt.Model, s smt.Solver, ls *learnedState) (bool, error)
+	preserves owns(ls)
+trusted func (q *query) preferKnownNames(m smt.Model) ([]*smt.Term, error)
+
+trusted func newError(msg string) error
+	ensures err != nil

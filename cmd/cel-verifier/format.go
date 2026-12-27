@@ -15,12 +15,6 @@ const (
 	ansiYellow = "\x1b[33m"
 )
 
-// namedResult is the result of one invariant.
-type namedResult struct {
-	id     string
-	result verifier.Result
-}
-
 func statusColor(s verifier.Status) string {
 	switch s {
 	case verifier.Verified:

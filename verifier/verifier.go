@@ -41,27 +41,8 @@ func (s Status) String() string {
 	return "INCONCLUSIVE"
 }
 
-// Result is the outcome of a verification check.
-type Result struct {
-	Status Status
-	// Reason is the primary reason for the outcome.
-	Reason string
-	// Counterexample describes the witness, if any.
-	Counterexample string
-	// Witness is the counterexample or satisfying input found, if any.
-	Witness *Witness
-}
-
 // Message details the outcome, including the witness.
 func (r Result) Message() string { return r.Reason + r.Counterexample }
-
-func verifiedResult() Result                  { return Result{Status: Verified} }
-func failedResult(reason string) Result       { return Result{Status: Violated, Reason: reason} }
-func inconclusiveResult(reason string) Result { return Result{Status: Inconclusive, Reason: reason} }
-
-func resultWithWitness(st Status, reason string, w *Witness, isCounterexample bool) Result {
-	return Result{Status: st, Reason: reason, Counterexample: describeWitness(w, st == Inconclusive, isCounterexample), Witness: w}
-}
 
 func describeWitness(w *Witness, approximate, isCounterexample bool) string {
 	if len(w.Names) == 0 {
@@ -364,95 +345,6 @@ type BoundSymbol struct {
 	AST  *cel.Ast
 }
 
-// search looks for a match of cond: first an exact one, then an approximate
-// one, then an unmodelled result satisfying unknownCond that may stand in
-// for one. check checks a witness with the runtime, noting why if it
-// couldn't. Confirming an approximate match doesn't count internal runtime
-// errors.
-func (q *query) search(cond, taint, unknownCond *smt.Term, isCounterexample bool, candidate, exactMessage string, check runtimeChecker) (Result, error) {
-	c := q.c
-	ls := &learnedState{base: q.tr.typeConstraints()}
-	defer ls.close()
-	if check == nil {
-		check = uncheckedRuntime
-	}
-
-	// Pass 1: an exact match.
-	st, s, err := q.checkSat(ls, cond, c.MkNot(taint))
-	if err != nil {
-		return Result{}, err
-	}
-	switch st {
-	case smt.Sat:
-		w, err := q.witness(s.Model())
-		if err != nil {
-			return Result{}, err
-		}
-		rc := check(w, true)
-		if rc.checked && !rc.match {
-			return inconclusiveResult("Inconclusive: the CEL runtime disagrees with " + candidate + " the verifier found."), nil
-		}
-		return match(isCounterexample, exactMessage+rc.note, w), nil
-	case smt.Unknown:
-		return solverGaveUp(s), nil
-	}
-
-	// Pass 2: an approximate match.
-	st, s, err = q.checkSat(ls, cond)
-	if err != nil {
-		return Result{}, err
-	}
-	switch st {
-	case smt.Sat:
-		m := s.Model()
-		w, err := q.witness(m)
-		if err != nil {
-			return Result{}, err
-		}
-		rc := check(w, false)
-		if rc.checked && rc.match {
-			return match(isCounterexample, fmt.Sprintf("%s The CEL runtime confirmed %s the verifier approximated.", exactMessage, candidate), w), nil
-		}
-		reason, err := q.inconclusiveReason(candidate, m, taint)
-		if err != nil {
-			return Result{}, err
-		}
-		if rc.checked {
-			return inconclusiveResult(reason), nil
-		}
-		return resultWithWitness(Inconclusive, reason+rc.note, w, isCounterexample), nil
-	case smt.Unknown:
-		return solverGaveUp(s), nil
-	}
-
-	// Pass 3: an unmodelled result.
-	st, s, err = q.checkSat(ls, unknownCond, q.tr.x.hasUnmodeledResult())
-	if err != nil {
-		return Result{}, err
-	}
-	switch st {
-	case smt.Sat:
-		reason, err := q.inconclusiveReason(candidate, s.Model(), taint)
-		if err != nil {
-			return Result{}, err
-		}
-		return inconclusiveResult(reason), nil
-	case smt.Unknown:
-		return solverGaveUp(s), nil
-	}
-	if isCounterexample {
-		return verifiedResult(), nil
-	}
-	return failedResult("Condition is not satisfiable."), nil
-}
-
-func match(isCounterexample bool, reason string, w *Witness) Result {
-	if isCounterexample {
-		return resultWithWitness(Violated, reason, w, true)
-	}
-	return resultWithWitness(Verified, reason, w, false)
-}
-
 // learnedState is what the passes of one search share: the base
 // constraints, definitions learned from earlier models, and the solvers to close.
 type learnedState struct {
@@ -489,70 +381,6 @@ func (q *query) newSolver(ls *learnedState, assertions, preferences []*smt.Term)
 	s.Assert(assertions...)
 	s.Assert(preferences...)
 	return s, nil
-}
-
-// checkSat checks the assertions, refining the definitions of doubles,
-// floats and map values the model gets wrong, and preferring known type
-// names. Each round defines at least one more invariant or prefers one more
-// type value's name, so it terminates.
-func (q *query) checkSat(ls *learnedState, assertions ...*smt.Term) (smt.Status, smt.Solver, error) {
-	ts := q.tr.ts
-	var preferences []*smt.Term
-	s, err := q.newSolver(ls, assertions, preferences)
-	if err != nil {
-		return 0, nil, err
-	}
-	st, err := s.Check()
-	if err != nil {
-		return st, s, err
-	}
-	for st == smt.Sat {
-		m := s.Model()
-		defs, err := ts.defineDoublesContradictedBy(m)
-		if err != nil {
-			return st, s, err
-		}
-		mapDefs, err := ts.defineMapValuesContradictedBy(m, q.v.limit)
-		if err != nil {
-			return st, s, err
-		}
-		defs = append(defs, mapDefs...)
-		if len(defs) == 0 {
-			names, err := ts.preferKnownTypeNamesOver(m)
-			if err != nil {
-				return st, s, err
-			}
-			if len(names) == 0 {
-				break
-			}
-			preferences = append(preferences, names...)
-			if s, err = q.newSolver(ls, assertions, preferences); err != nil {
-				return st, s, err
-			}
-		} else {
-			ls.learned = append(ls.learned, defs...)
-			s.Assert(defs...)
-		}
-		if st, err = s.Check(); err != nil {
-			return st, s, err
-		}
-		if st != smt.Sat && len(preferences) > 0 {
-			// No model avoids the unknown names, so they may well be real.
-			preferences = nil
-			if s, err = q.newSolver(ls, assertions, preferences); err != nil {
-				return st, s, err
-			}
-			if st, err = s.Check(); err != nil {
-				return st, s, err
-			}
-		}
-	}
-	if st == smt.Unknown {
-		if r := s.ReasonUnknown(); r == "timeout" || r == "canceled" {
-			return st, s, &Error{"Verification timed out: " + r}
-		}
-	}
-	return st, s, nil
 }
 
 func solverGaveUp(s smt.Solver) Result {

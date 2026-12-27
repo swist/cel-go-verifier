@@ -47,13 +47,6 @@ type Variable struct {
 	Name, Expression string
 }
 
-// Invariant is a property that must hold for every input.
-type Invariant struct {
-	ID, Description string
-	// Assume and Assert are conjunctions of CEL expressions.
-	Assume, Assert []string
-}
-
 func conjunction(clauses []string) string {
 	switch len(clauses) {
 	case 0:
@@ -176,13 +169,11 @@ func parseVerification(node *yaml.Node) (*Verification, error) {
 		}
 	}
 	for _, inv := range y.Invariants {
-		if inv.ID == "" {
-			return nil, fmt.Errorf("an invariant needs an id")
+		i, err := newInvariant(inv.ID, inv.Description, inv.Assume, inv.Assert)
+		if err != nil {
+			return nil, err
 		}
-		if len(inv.Assert) == 0 {
-			return nil, fmt.Errorf("invariant '%s' needs an assert", inv.ID)
-		}
-		ver.Invariants = append(ver.Invariants, Invariant{inv.ID, inv.Description, inv.Assume, inv.Assert})
+		ver.Invariants = append(ver.Invariants, *i)
 	}
 	return ver, nil
 }

@@ -146,16 +146,6 @@ func (c *invocation) single(f func(options) (verifier.Result, error)) int {
 	return exitCode(r.Status)
 }
 
-func exitCode(s verifier.Status) int {
-	switch s {
-	case verifier.Verified:
-		return exitVerified
-	case verifier.Violated:
-		return exitViolated
-	}
-	return exitInconclusive
-}
-
 func runVerifyPolicy(c *invocation) int {
 	path := c.str("file")
 	src, err := os.ReadFile(path)
@@ -179,18 +169,7 @@ func runVerifyPolicy(c *invocation) int {
 	return policyExitCode(results)
 }
 
-func policyExitCode(results []namedResult) int {
-	code := exitVerified
-	for _, r := range results {
-		switch r.result.Status {
-		case verifier.Violated:
-			return exitViolated
-		case verifier.Inconclusive:
-			code = exitInconclusive
-		}
-	}
-	return code
-}
+func statusOf(r verifier.Result) verifier.Status { return r.Status }
 
 func version() string {
 	if bi, ok := debug.ReadBuildInfo(); ok && bi.Main.Version != "" {
