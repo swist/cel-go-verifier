@@ -168,6 +168,7 @@ func (ts *TypeSystem) defineFloatsContradictedBy(m smt.Model, defs []*smt.Term) 
 		return nil, err
 	}
 	if !emittedPoint && escalate != nil {
+		ts.narrowedFloats[escalate] = true
 		defs = append(defs, ts.defineFloatNarrowing(escalate))
 	}
 	return defs, nil

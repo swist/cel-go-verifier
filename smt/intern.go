@@ -26,6 +26,13 @@ var _ func(declHead, declHead) (bool) = (declHead).is
 var _ func(sortHead, sortHead) (bool) = (sortHead).is                                                  
                                
 
+// The search for a free key ends, because a table is finite. taken is how many keys the
+// table has that are key itself, or key with more pluses behind it.
+func _[T any]() { var _ func(map[string]*T, string) (int) = taken }                                                                    
+                    
+func _[T any]() { var _ func(map[string]*T, string) (bool) = fewerLeft }                                                                         
+                                                                                                         
+
 // termParts is everything that tells a term apart from another.
      type termParts struct {
 	head       termHead
@@ -133,7 +140,8 @@ var _ func(sortHead, sortHead) (bool) = (sortHead).is
 	w := want.parts()
 	at = key
 	for
-		 {                                 
+		 {                            
+                                   
                                                              
   
 		have, ok := t.byKey[at]
@@ -144,6 +152,7 @@ var _ func(sortHead, sortHead) (bool) = (sortHead).is
 			sameInts(h.idx, w.idx) && sameRunes(h.runes, w.runes) {
 			return have, at, false
 		}
+		                             
 		at += "+"
 	}
 	t.byKey[at] = want
@@ -174,7 +183,8 @@ var _ func(sortHead, sortHead) (bool) = (sortHead).is
 	w := want.parts()
 	at = key
 	for
-		 {                                 
+		 {                            
+                                   
                                                              
   
 		have, ok := t.byKey[at]
@@ -184,6 +194,7 @@ var _ func(sortHead, sortHead) (bool) = (sortHead).is
 		if h := have.parts(); h.head.is(w.head) && sameSorts(h.domain, w.domain) {
 			return have, at, false
 		}
+		                             
 		at += "+"
 	}
 	t.byKey[at] = want
@@ -214,7 +225,8 @@ var _ func(sortHead, sortHead) (bool) = (sortHead).is
 	w := want.parts()
 	at = key
 	for
-		 {                                 
+		 {                            
+                                   
                                                              
   
 		have, ok := t.byKey[at]
@@ -224,6 +236,7 @@ var _ func(sortHead, sortHead) (bool) = (sortHead).is
 		if h := have.parts(); h.head.is(w.head) && sameSorts(h.params, w.params) {
 			return have, at, false
 		}
+		                             
 		at += "+"
 	}
 	t.byKey[at] = want

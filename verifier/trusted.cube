@@ -85,6 +85,7 @@ trusted func (q *query) newSolver(ls *learnedState, assertions, preferences []*s
 // doesn't change what was asked.
 trusted func (q *query) refine(m smt.Model, s smt.Solver, ls *learnedState) (bool, error)
 	preserves owns(ls)
+trusted func (q *query) unsettled() int
 trusted func (q *query) preferKnownNames(m smt.Model) ([]*smt.Term, error)
 
 trusted func newError(msg string) error

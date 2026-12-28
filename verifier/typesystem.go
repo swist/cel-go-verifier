@@ -80,6 +80,8 @@ type TypeSystem struct {
 	undefinedFloats guardedTerms
 	// Floats that received one point lemma before escalating to bit-blasting.
 	pointRefinedFloats map[*smt.Term]bool
+	// Floats that are bit-blasted.
+	narrowedFloats map[*smt.Term]bool
 	// The names of the runtime types the environment declares.
 	typeNames   []string
 	typeNameSet map[string]bool
@@ -107,7 +109,7 @@ type TypeSystem struct {
 // NewTypeSystem declares the CEL value encoding in c.
 func NewTypeSystem(c *smt.Context, parameterizeUnknowns bool, typeNames ...string) *TypeSystem {
 	ts := &TypeSystem{c: c, parameterizeUnknowns: parameterizeUnknowns, undefinedDoublesSeen: map[*smt.Term]bool{},
-		pointRefinedFloats: map[*smt.Term]bool{}, typeNames: typeNames, typeNameSet: map[string]bool{}}
+		pointRefinedFloats: map[*smt.Term]bool{}, narrowedFloats: map[*smt.Term]bool{}, typeNames: typeNames, typeNameSet: map[string]bool{}}
 	for _, n := range typeNames {
 		ts.typeNameSet[n] = true
 	}

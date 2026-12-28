@@ -136,7 +136,8 @@ import (
 // checkSat checks the assertions, refining the definitions of doubles,
 // floats and map values the model gets wrong, and preferring known type
 // names. Each round defines at least one more invariant or prefers one more
-// type value's name, so it terminates.
+// type value's name, so there is less left to settle and it terminates. If
+// not, it's an error.
         func (q *query) checkSat(ls *learnedState, assertions []*smt.Term) (smt.Status, smt.Solver, error) {
                    
                                                                                                             
@@ -152,7 +153,9 @@ import (
 	if err != nil {
 		return st, s, err
 	}
+	left := q.unsettled()
 	for st == smt.Sat {
+                
                                                  
                                                
                                                    
@@ -178,6 +181,11 @@ import (
 				return st, s, err
 			}
 		}
+		now := q.unsettled()
+		if now < 0 || left <= now {
+			return st, s, newError("The verifier learned nothing from a wrong model")
+		}
+		left = now
 		if st, err = s.Check(); err != nil {
 			return st, s, err
 		}

@@ -88,6 +88,7 @@ var _ func(*query, *learnedState, []*smt.Term, []*smt.Term) (smt.Solver, error) 
 // doesn't change what was asked.
 var _ func(*query, smt.Model, smt.Solver, *learnedState) (bool, error) = (*query).refine                                                                                          
                    
+var _ func(*query) (int) = (*query).unsettled                                        
 var _ func(*query, smt.Model) ([]*smt.Term, error) = (*query).preferKnownNames                                                                           
 
 var _ func(string) (error) = newError                                        

@@ -45,4 +45,20 @@ func (q *query) preferKnownNames(m smt.Model) ([]*smt.Term, error) {
 	return q.tr.ts.preferKnownTypeNamesOver(m)
 }
 
+// unsettled is how many definitions and preferences are left to add, at most. A float can
+// get two definitions: for one value, and then for all.
+func (q *query) unsettled() int {
+	ts := q.tr.ts
+	n := len(ts.undefinedDoubles) + len(ts.uncanonicalizedMapValues.keys) + len(ts.unrestrictedTypeValues.keys)
+	for _, d := range ts.undefinedFloats.keys {
+		if !ts.pointRefinedFloats[d] {
+			n++
+		}
+		if !ts.narrowedFloats[d] {
+			n++
+		}
+	}
+	return n
+}
+
 func newError(msg string) error { return &Error{msg} }
