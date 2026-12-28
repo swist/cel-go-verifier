@@ -23,6 +23,13 @@ trusted func (h declHead) is(other declHead) bool
 trusted func (h sortHead) is(other sortHead) bool
 	ensures result == (h == other)
 
+// The search for a free key ends, because a table is finite. taken is how many keys the
+// table has that are key itself, or key with more pluses behind it.
+trusted pure func taken[T any](byKey map[string]*T, key string) int
+	ensures 0 <= result
+trusted pure func fewerLeft[T any](byKey map[string]*T, key string) bool
+	ensures result && (len(delete(byKey, key)) == len(byKey) || taken(byKey, key + "+") < taken(byKey, key))
+
 // termParts is everything that tells a term apart from another.
 pure type termParts struct {
 	head       termHead
@@ -130,6 +137,7 @@ checked func (t *termTable) intern(want *Term, key string) (found *Term, at stri
 	w := want.parts()
 	at = key
 	for
+		decreases taken(t.byKey, at)
 		invariant t.byKey == old(t.byKey)
 		invariant at == key || t.byKey[key].parts() != want.parts()
 	{
@@ -141,6 +149,7 @@ checked func (t *termTable) intern(want *Term, key string) (found *Term, at stri
 			sameInts(h.idx, w.idx) && sameRunes(h.runes, w.runes) {
 			return have, at, false
 		}
+		assert fewerLeft(t.byKey, at)
 		at += "+"
 	}
 	t.byKey[at] = want
@@ -171,6 +180,7 @@ checked func (t *declTable) intern(want *FuncDecl, key string) (found *FuncDecl,
 	w := want.parts()
 	at = key
 	for
+		decreases taken(t.byKey, at)
 		invariant t.byKey == old(t.byKey)
 		invariant at == key || t.byKey[key].parts() != want.parts()
 	{
@@ -181,6 +191,7 @@ checked func (t *declTable) intern(want *FuncDecl, key string) (found *FuncDecl,
 		if h := have.parts(); h.head.is(w.head) && sameSorts(h.domain, w.domain) {
 			return have, at, false
 		}
+		assert fewerLeft(t.byKey, at)
 		at += "+"
 	}
 	t.byKey[at] = want
@@ -211,6 +222,7 @@ checked func (t *sortTable) intern(want *Sort, key string) (found *Sort, at stri
 	w := want.parts()
 	at = key
 	for
+		decreases taken(t.byKey, at)
 		invariant t.byKey == old(t.byKey)
 		invariant at == key || t.byKey[key].parts() != want.parts()
 	{
@@ -221,6 +233,7 @@ checked func (t *sortTable) intern(want *Sort, key string) (found *Sort, at stri
 		if h := have.parts(); h.head.is(w.head) && sameSorts(h.params, w.params) {
 			return have, at, false
 		}
+		assert fewerLeft(t.byKey, at)
 		at += "+"
 	}
 	t.byKey[at] = want

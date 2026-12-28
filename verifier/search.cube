@@ -133,7 +133,8 @@ checked func match(isCounterexample bool, reason string, w *Witness) Result
 // checkSat checks the assertions, refining the definitions of doubles,
 // floats and map values the model gets wrong, and preferring known type
 // names. Each round defines at least one more invariant or prefers one more
-// type value's name, so it terminates.
+// type value's name, so there is less left to settle and it terminates. If
+// not, it's an error.
 checked func (q *query) checkSat(ls *learnedState, assertions []*smt.Term) (smt.Status, smt.Solver, error)
 	preserves owns(ls)
 	ensures err != nil || result2 != nil && (result == smt.Sat || result == smt.Unsat || result == smt.Unknown)
@@ -149,7 +150,9 @@ checked func (q *query) checkSat(ls *learnedState, assertions []*smt.Term) (smt.
 	if err != nil {
 		return st, s, err
 	}
+	left := q.unsettled()
 	for st == smt.Sat
+		decreases left
 		invariant s != nil && question(s) == assertions
 		invariant biased(s) == (0 < len(preferences))
 		invariant st != smt.Unsat || ruledOut(assertions)
@@ -175,6 +178,11 @@ checked func (q *query) checkSat(ls *learnedState, assertions []*smt.Term) (smt.
 				return st, s, err
 			}
 		}
+		now := q.unsettled()
+		if now < 0 || left <= now {
+			return st, s, newError("The verifier learned nothing from a wrong model")
+		}
+		left = now
 		if st, err = s.Check(); err != nil {
 			return st, s, err
 		}
